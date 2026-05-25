@@ -1,0 +1,1 @@
+Create an ESP32 enclosure. Outer size 80 x 50 x 25 mm. Wall thickness 2 mm. Add four M3 mounting holes near the corners. Add a USB-C cutout.

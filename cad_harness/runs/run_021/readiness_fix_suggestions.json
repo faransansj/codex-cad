@@ -1,0 +1,134 @@
+{
+  "run_id": "run_021",
+  "project_id": "project_001",
+  "resolver_mode": "rule_based",
+  "status": "ready",
+  "summary": "Generated fix suggestions from manufacturing readiness warnings.",
+  "source_readiness": {
+    "status": "warning",
+    "score": 54
+  },
+  "fix_suggestions": [
+    {
+      "id": "fix_001",
+      "source_check_id": "chk_usb_cutout_confirmed",
+      "category": "dimension_confirmation",
+      "target": "requirements.cutouts[0].size_mm",
+      "operation": "confirm_required",
+      "current_value": [
+        12.0,
+        6.0
+      ],
+      "suggested_value": null,
+      "unit": "mm",
+      "confidence": 0.7,
+      "severity": "medium",
+      "requires_user_confirmation": true,
+      "reason": "USB-C cutout dimensions should be confirmed against the connector and board.",
+      "expected_effect": "User-confirmed cutout dimensions reduce manufacturing uncertainty.",
+      "status": "pending"
+    },
+    {
+      "id": "fix_002",
+      "source_check_id": "chk_confirmed_dimensions",
+      "category": "dimension_confirmation",
+      "target": "requirements.outer_size_mm",
+      "operation": "confirm_required",
+      "current_value": [
+        80.0,
+        50.0,
+        25.0
+      ],
+      "suggested_value": null,
+      "unit": "mm",
+      "confidence": 0.8,
+      "severity": "medium",
+      "requires_user_confirmation": true,
+      "reason": "Critical dimensions should be confirmed before manufacturing.",
+      "expected_effect": "Confirmed dimensions reduce manufacturing uncertainty.",
+      "status": "pending"
+    },
+    {
+      "id": "fix_003",
+      "source_check_id": "chk_confirmed_dimensions",
+      "category": "dimension_confirmation",
+      "target": "requirements.wall_thickness_mm",
+      "operation": "confirm_required",
+      "current_value": 3.0,
+      "suggested_value": null,
+      "unit": "mm",
+      "confidence": 0.8,
+      "severity": "medium",
+      "requires_user_confirmation": true,
+      "reason": "Critical dimensions should be confirmed before manufacturing.",
+      "expected_effect": "Confirmed dimensions reduce manufacturing uncertainty.",
+      "status": "pending"
+    },
+    {
+      "id": "fix_004",
+      "source_check_id": "chk_confirmed_dimensions",
+      "category": "dimension_confirmation",
+      "target": "requirements.cutouts[0].size_mm",
+      "operation": "confirm_required",
+      "current_value": [
+        12.0,
+        6.0
+      ],
+      "suggested_value": null,
+      "unit": "mm",
+      "confidence": 0.7,
+      "severity": "medium",
+      "requires_user_confirmation": true,
+      "reason": "USB-C cutout dimensions should be confirmed against the connector and board.",
+      "expected_effect": "User-confirmed cutout dimensions reduce manufacturing uncertainty.",
+      "status": "pending"
+    },
+    {
+      "id": "fix_005",
+      "source_check_id": "chk_parent_comparison_exists",
+      "category": "action",
+      "target": "comparison_report",
+      "operation": "generate_comparison",
+      "current_value": null,
+      "suggested_value": {
+        "source_run_id": "run_020",
+        "target_run_id": "run_021"
+      },
+      "unit": null,
+      "confidence": 1.0,
+      "severity": "low",
+      "requires_user_confirmation": false,
+      "reason": "Run was created from another run, but no comparison report exists.",
+      "expected_effect": "Creates a traceable comparison with the source run.",
+      "status": "pending"
+    },
+    {
+      "id": "fix_006",
+      "source_check_id": "chk_pending_spec_suggestions",
+      "category": "spec_suggestion",
+      "target": "spec_suggestions",
+      "operation": "apply_existing_spec_suggestions",
+      "current_value": [
+        "sug_001",
+        "sug_002",
+        "sug_003"
+      ],
+      "suggested_value": {
+        "suggestion_ids": [
+          "sug_001",
+          "sug_002",
+          "sug_003"
+        ]
+      },
+      "unit": null,
+      "confidence": 0.75,
+      "severity": "medium",
+      "requires_user_confirmation": true,
+      "reason": "Pending high-confidence spec suggestions are available.",
+      "expected_effect": "Applies existing reviewed spec suggestions through the spec suggestion workflow.",
+      "status": "pending"
+    }
+  ],
+  "warnings": [],
+  "errors": []
+}

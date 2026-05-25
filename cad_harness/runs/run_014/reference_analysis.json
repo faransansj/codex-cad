@@ -1,0 +1,74 @@
+{
+  "run_id": "run_014",
+  "analysis_mode": "rule_based_mock",
+  "summary": "Analyzed 1 reference(s); suggested part_type='electronics_enclosure'.",
+  "references_analyzed": [
+    {
+      "reference_id": "ref_001",
+      "filename": "iso.png",
+      "type": "image",
+      "view": "top",
+      "role": "dimension_reference",
+      "status": "analyzed",
+      "detected_features": [
+        {
+          "feature": "top_view_reference",
+          "confidence": 1.0,
+          "evidence": "metadata.view: 'top'",
+          "status": "confirmed_from_metadata"
+        },
+        {
+          "feature": "role_dimension_reference",
+          "confidence": 1.0,
+          "evidence": "metadata.role: 'dimension_reference'",
+          "status": "confirmed_from_metadata"
+        },
+        {
+          "feature": "enclosure_reference",
+          "confidence": 0.7,
+          "evidence": "filename_or_label: 'case'",
+          "status": "inferred_from_metadata"
+        },
+        {
+          "feature": "possible_mounting_holes",
+          "confidence": 0.5,
+          "evidence": "prompt: 'hole'",
+          "status": "inferred_from_prompt"
+        },
+        {
+          "feature": "possible_usb_cutout",
+          "confidence": 0.5,
+          "evidence": "prompt: 'usb-c'",
+          "status": "inferred_from_prompt"
+        }
+      ],
+      "dimension_hints": [
+        {
+          "target": "outer_size_mm",
+          "value": null,
+          "unit": "mm",
+          "status": "requires_user_confirmation",
+          "reason": "No reliable scale was provided in the image metadata."
+        }
+      ],
+      "warnings": []
+    }
+  ],
+  "global_hints": {
+    "suggested_part_type": "electronics_enclosure",
+    "confidence": 0.7,
+    "reason": "Prompt mentions 'enclosure'. design_spec.part_type already set to 'electronics_enclosure'."
+  },
+  "design_spec_updates": {
+    "safe_to_apply": true,
+    "updates": [
+      {
+        "target": "references",
+        "operation": "confirm",
+        "reason": "References exist and were linked to the design spec."
+      }
+    ]
+  },
+  "warnings": [],
+  "errors": []
+}

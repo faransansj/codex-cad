@@ -1,0 +1,374 @@
+{
+  "run_id": "run_024",
+  "project_id": "project_001",
+  "status": "pass",
+  "score": 97,
+  "summary": "Run is ready for manufacturing export based on the local checklist.",
+  "checks": [
+    {
+      "id": "chk_step_exists",
+      "category": "generated_files",
+      "label": "STEP export exists",
+      "status": "pass",
+      "severity": "high",
+      "message": "STEP export is available.",
+      "evidence": {
+        "file": "exports/model.step|exports/full_model.step",
+        "value": true
+      },
+      "suggested_fix": "Regenerate the run and verify STEP export completed."
+    },
+    {
+      "id": "chk_stl_exists",
+      "category": "generated_files",
+      "label": "STL export exists",
+      "status": "pass",
+      "severity": "high",
+      "message": "STL export is available.",
+      "evidence": {
+        "file": "exports/model.stl|exports/full_model.stl",
+        "value": true
+      },
+      "suggested_fix": "Regenerate the run and verify STL export completed."
+    },
+    {
+      "id": "chk_model_py_exists",
+      "category": "generated_files",
+      "label": "Generated source code exists",
+      "status": "pass",
+      "severity": "medium",
+      "message": "model.py is available.",
+      "evidence": {
+        "file": "model.py",
+        "value": true
+      },
+      "suggested_fix": "Keep generated source code with the manufacturing record."
+    },
+    {
+      "id": "chk_renders_exist",
+      "category": "generated_files",
+      "label": "Standard render previews exist",
+      "status": "pass",
+      "severity": "low",
+      "message": "All standard renders are available.",
+      "evidence": {
+        "file": "renders/",
+        "missing": []
+      },
+      "suggested_fix": "Regenerate static renders for visual inspection."
+    },
+    {
+      "id": "chk_enclosure_parts_exist",
+      "category": "generated_files",
+      "label": "Electronics enclosure base/lid exports exist",
+      "status": "pass",
+      "severity": "medium",
+      "message": "Base and lid exports are available.",
+      "evidence": {
+        "file": "exports/",
+        "missing": []
+      },
+      "suggested_fix": "Regenerate the enclosure run with multi-part export enabled."
+    },
+    {
+      "id": "chk_validation_exists",
+      "category": "validation",
+      "label": "Validation report exists",
+      "status": "pass",
+      "severity": "high",
+      "message": "validation_report.json exists.",
+      "evidence": {
+        "file": "validation_report.json",
+        "value": true
+      },
+      "suggested_fix": "Regenerate or rerun validation before export."
+    },
+    {
+      "id": "chk_validation_success",
+      "category": "validation",
+      "label": "Validation status is success",
+      "status": "pass",
+      "severity": "high",
+      "message": "validation_report.status is success.",
+      "evidence": {
+        "file": "validation_report.json",
+        "field": "status",
+        "value": "success"
+      },
+      "suggested_fix": "Fix CAD generation or validation errors before manufacturing."
+    },
+    {
+      "id": "chk_validation_errors_empty",
+      "category": "validation",
+      "label": "Validation errors are empty",
+      "status": "pass",
+      "severity": "high",
+      "message": "No validation errors reported.",
+      "evidence": {
+        "file": "validation_report.json",
+        "field": "errors",
+        "value": []
+      },
+      "suggested_fix": "Resolve validation errors and regenerate the run."
+    },
+    {
+      "id": "chk_validation_warnings",
+      "category": "validation",
+      "label": "Validation warnings reviewed",
+      "status": "pass",
+      "severity": "low",
+      "message": "No validation warnings reported.",
+      "evidence": {
+        "file": "validation_report.json",
+        "field": "warnings",
+        "value": []
+      },
+      "suggested_fix": null
+    },
+    {
+      "id": "chk_review_exists",
+      "category": "review",
+      "label": "Review report exists",
+      "status": "pass",
+      "severity": "medium",
+      "message": "review_report.json exists.",
+      "evidence": {
+        "file": "review_report.json",
+        "value": true
+      },
+      "suggested_fix": null
+    },
+    {
+      "id": "chk_review_pass",
+      "category": "review",
+      "label": "Review status is pass",
+      "status": "pass",
+      "severity": "medium",
+      "message": "Review status is pass.",
+      "evidence": {
+        "file": "review_report.json",
+        "field": "status",
+        "value": "pass"
+      },
+      "suggested_fix": "Resolve review issues or document why they are acceptable."
+    },
+    {
+      "id": "chk_review_high_issues",
+      "category": "review",
+      "label": "No high severity review issues",
+      "status": "pass",
+      "severity": "high",
+      "message": "No high severity review issues.",
+      "evidence": {
+        "file": "review_report.json",
+        "field": "issues",
+        "value": []
+      },
+      "suggested_fix": "Resolve high severity review issues before manufacturing."
+    },
+    {
+      "id": "chk_design_spec_exists",
+      "category": "design_spec",
+      "label": "Design spec exists",
+      "status": "pass",
+      "severity": "high",
+      "message": "design_spec.json exists.",
+      "evidence": {
+        "file": "design_spec.json",
+        "value": true
+      },
+      "suggested_fix": "Create or restore design_spec.json before manufacturing."
+    },
+    {
+      "id": "chk_part_type_supported",
+      "category": "design_spec",
+      "label": "Part type is supported",
+      "status": "pass",
+      "severity": "high",
+      "message": "part_type is electronics_enclosure.",
+      "evidence": {
+        "file": "design_spec.json",
+        "field": "part_type",
+        "value": "electronics_enclosure"
+      },
+      "suggested_fix": "Use a supported template part_type."
+    },
+    {
+      "id": "chk_requirements_exist",
+      "category": "design_spec",
+      "label": "Requirements exist",
+      "status": "pass",
+      "severity": "high",
+      "message": "requirements object exists.",
+      "evidence": {
+        "file": "design_spec.json",
+        "field": "requirements",
+        "value": true
+      },
+      "suggested_fix": "Add requirements to design_spec.json."
+    },
+    {
+      "id": "chk_size_fields",
+      "category": "design_spec",
+      "label": "Critical size fields exist",
+      "status": "pass",
+      "severity": "high",
+      "message": "Critical size fields are present.",
+      "evidence": {
+        "file": "design_spec.json",
+        "field": "requirements.outer_size_mm",
+        "value": [
+          60.0,
+          40.0,
+          20.0
+        ]
+      },
+      "suggested_fix": "Confirm and add the required size fields."
+    },
+    {
+      "id": "chk_thickness_positive",
+      "category": "design_spec",
+      "label": "Wall or plate thickness is positive",
+      "status": "pass",
+      "severity": "high",
+      "message": "Thickness value is positive.",
+      "evidence": {
+        "file": "design_spec.json",
+        "field": "requirements.wall_thickness_mm",
+        "value": 1.2
+      },
+      "suggested_fix": "Set a positive thickness value."
+    },
+    {
+      "id": "chk_thickness_minimum",
+      "category": "manufacturability",
+      "label": "Thickness meets minimum manufacturing rule",
+      "status": "pass",
+      "severity": "medium",
+      "message": "Thickness 1.2 mm meets minimum 1.2 mm.",
+      "evidence": {
+        "file": "design_spec.json",
+        "field": "requirements.wall_thickness_mm",
+        "value": 1.2,
+        "minimum": 1.2
+      },
+      "suggested_fix": null
+    },
+    {
+      "id": "chk_cutouts_valid",
+      "category": "design_spec",
+      "label": "Cutouts are defined when present",
+      "status": "skipped",
+      "severity": "low",
+      "message": "No cutouts are defined.",
+      "evidence": {
+        "file": "design_spec.json",
+        "field": "requirements.cutouts",
+        "value": []
+      },
+      "suggested_fix": null
+    },
+    {
+      "id": "chk_corner_radius_nonnegative",
+      "category": "design_spec",
+      "label": "Corner radius is non-negative",
+      "status": "pass",
+      "severity": "low",
+      "message": "corner_radius_mm is non-negative.",
+      "evidence": {
+        "file": "design_spec.json",
+        "field": "requirements.corner_radius_mm",
+        "value": 4.0
+      },
+      "suggested_fix": "Set corner_radius_mm to zero or a positive value."
+    },
+    {
+      "id": "chk_parent_comparison_exists",
+      "category": "comparison",
+      "label": "Comparison with parent exists",
+      "status": "pass",
+      "severity": "low",
+      "message": "Comparison report with parent exists.",
+      "evidence": {
+        "file": "comparisons/run_022_to_run_024.json",
+        "value": true
+      },
+      "suggested_fix": "Generate a comparison with the parent run."
+    },
+    {
+      "id": "chk_latest_comparison_exists",
+      "category": "comparison",
+      "label": "Latest comparison report exists",
+      "status": "pass",
+      "severity": "low",
+      "message": "latest_comparison_report.json exists.",
+      "evidence": {
+        "file": "latest_comparison_report.json",
+        "value": true
+      },
+      "suggested_fix": null
+    },
+    {
+      "id": "chk_project_exists",
+      "category": "project",
+      "label": "Project context exists",
+      "status": "pass",
+      "severity": "low",
+      "message": "project.json exists.",
+      "evidence": {
+        "file": "project.json",
+        "value": true
+      },
+      "suggested_fix": "Check the project_id and rerun readiness."
+    },
+    {
+      "id": "chk_project_selected_run",
+      "category": "project",
+      "label": "Run is selected project candidate",
+      "status": "warning",
+      "severity": "low",
+      "message": "Project selected_run_id is run_020, not run_024.",
+      "evidence": {
+        "file": "project.json",
+        "field": "selected_run_id",
+        "value": "run_020"
+      },
+      "suggested_fix": "Select this run as final candidate or run readiness on the selected run."
+    },
+    {
+      "id": "chk_project_selected_reason",
+      "category": "project",
+      "label": "Selected candidate reason is recorded",
+      "status": "pass",
+      "severity": "low",
+      "message": "selected_reason is recorded.",
+      "evidence": {
+        "file": "project.json",
+        "field": "selected_reason",
+        "value": "Best candidate after review."
+      },
+      "suggested_fix": "Record why this run was selected."
+    },
+    {
+      "id": "chk_project_lineage_exists",
+      "category": "project",
+      "label": "Project lineage is available",
+      "status": "pass",
+      "severity": "low",
+      "message": "lineage.json exists.",
+      "evidence": {
+        "file": "lineage.json",
+        "value": true
+      },
+      "suggested_fix": "Generate project lineage before final export."
+    }
+  ],
+  "blocking_issues": [],
+  "warnings": [
+    "Project selected_run_id is run_020, not run_024."
+  ],
+  "recommendations": [
+    "Select this run as final candidate or run readiness on the selected run."
+  ],
+  "generated_at": "2026-05-25T08:13:45.241978+00:00"
+}

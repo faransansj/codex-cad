@@ -1,0 +1,41 @@
+{
+  "status": "success",
+  "selected_template": "simple_bracket",
+  "part_type": "simple_bracket",
+  "files": {
+    "step_exists": true,
+    "stl_exists": true,
+    "step_size_bytes": 56081,
+    "stl_size_bytes": 204284
+  },
+  "generated_files": {
+    "step": "exports/model.step",
+    "stl": "exports/model.stl",
+    "model_py": "model.py"
+  },
+  "geometry": {
+    "stl_bounding_box_mm": [
+      50.0,
+      30.0,
+      44.0
+    ]
+  },
+  "warnings": [],
+  "errors": [],
+  "execution": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "",
+    "timeout_seconds": 60,
+    "timed_out": false
+  },
+  "run_id": "run_007",
+  "renders": {
+    "iso": "renders/iso.png",
+    "top": "renders/top.png",
+    "front": "renders/front.png",
+    "right": "renders/right.png"
+  },
+  "render_status": "success",
+  "render_warnings": []
+}

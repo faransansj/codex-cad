@@ -1,0 +1,51 @@
+{
+  "project_id": "project_001",
+  "project_name": "ESP32 enclosure",
+  "run_id": "run_020",
+  "export_id": "export_002",
+  "created_at": "2026-05-25T04:46:43.749089+00:00",
+  "package_name": "esp32_enclosure_ready_export",
+  "included_files": [
+    "README_export.md",
+    "applied_spec_suggestions.json",
+    "base.step",
+    "base.stl",
+    "comparison_report.json",
+    "design_spec.json",
+    "export_manifest.json",
+    "full_model.step",
+    "full_model.stl",
+    "lid.step",
+    "lid.stl",
+    "manufacturing_config.json",
+    "manufacturing_readiness_report.json",
+    "model.py",
+    "model.step",
+    "model.stl",
+    "reference_analysis.json",
+    "references.json",
+    "references/iso.png",
+    "renders/exploded_iso.png",
+    "renders/front.png",
+    "renders/iso.png",
+    "renders/right.png",
+    "renders/top.png",
+    "review_report.json",
+    "spec_suggestions.json",
+    "validation_report.json"
+  ],
+  "missing_optional_files": [
+    "confirmed_dimensions.json"
+  ],
+  "summary": {
+    "part_type": "electronics_enclosure",
+    "validation_status": "success",
+    "review_status": "needs_revision",
+    "selected_template": "electronics_enclosure",
+    "manufacturing_readiness": {
+      "status": "warning",
+      "score": 60,
+      "report_file": "manufacturing_readiness_report.json"
+    }
+  }
+}

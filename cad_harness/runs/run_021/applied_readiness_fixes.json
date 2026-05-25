@@ -1,0 +1,314 @@
+{
+  "source_run_id": "run_021",
+  "new_run_id": null,
+  "project_id": "project_001",
+  "accepted_fix_ids": [
+    "fix_005"
+  ],
+  "application_report": {
+    "accepted_fix_ids": [
+      "fix_005"
+    ],
+    "applied_design_fixes": [],
+    "action_requests": [
+      {
+        "id": "fix_005",
+        "operation": "generate_comparison",
+        "payload": {
+          "source_run_id": "run_020",
+          "target_run_id": "run_021"
+        }
+      }
+    ],
+    "required_confirmations": [],
+    "skipped": [
+      {
+        "id": "fix_001",
+        "target": "requirements.cutouts[0].size_mm",
+        "reason": "Not accepted."
+      },
+      {
+        "id": "fix_002",
+        "target": "requirements.outer_size_mm",
+        "reason": "Not accepted."
+      },
+      {
+        "id": "fix_003",
+        "target": "requirements.wall_thickness_mm",
+        "reason": "Not accepted."
+      },
+      {
+        "id": "fix_004",
+        "target": "requirements.cutouts[0].size_mm",
+        "reason": "Not accepted."
+      },
+      {
+        "id": "fix_006",
+        "target": "spec_suggestions",
+        "reason": "Not accepted."
+      }
+    ],
+    "errors": [],
+    "action_results": [
+      {
+        "id": "fix_005",
+        "operation": "generate_comparison",
+        "status": "complete",
+        "report": {
+          "source_run_id": "run_020",
+          "target_run_id": "run_021",
+          "status": "ready",
+          "summary": "Target changed 1 design field(s). Spec suggestions applied: sug_003. Target was created by revision.",
+          "relationship": {
+            "target_created_from_source": true,
+            "source_creation_mode": "spec_suggestion_application",
+            "target_creation_mode": "revision",
+            "target_created_from": "run_020"
+          },
+          "design_changes": [
+            {
+              "path": "requirements.wall_thickness_mm",
+              "change_type": "changed",
+              "old_value": 2.0,
+              "new_value": 3.0,
+              "importance": "medium"
+            }
+          ],
+          "geometry_changes": {
+            "source_bbox_mm": [
+              80.0,
+              50.0,
+              25.0
+            ],
+            "target_bbox_mm": [
+              80.0,
+              50.0,
+              25.0
+            ],
+            "bbox_delta_mm": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "bbox_changed": false
+          },
+          "validation_changes": {
+            "source_status": "success",
+            "target_status": "success",
+            "source_selected_template": "electronics_enclosure",
+            "target_selected_template": "electronics_enclosure",
+            "source_part_type": "electronics_enclosure",
+            "target_part_type": "electronics_enclosure",
+            "warnings_added": [],
+            "warnings_removed": [],
+            "errors_added": [],
+            "errors_removed": [],
+            "generated_files_changed": {}
+          },
+          "review_changes": {
+            "source_status": "needs_revision",
+            "target_status": "needs_revision",
+            "source_summary": "electronics_enclosure needs revision: 1 issue(s) found for prompt 'Create a basic electronics enclosure. Outer size 80 x 50 x 25 mm. Wall thickness'.",
+            "target_summary": "electronics_enclosure needs revision: 2 issue(s) found for prompt 'Create a basic electronics enclosure. Outer size 80 x 50 x 25 mm. Wall thickness'.",
+            "issues_added": [
+              {
+                "severity": "low",
+                "type": "uncertainty",
+                "description": "This run was derived from another run, but no comparison report exists.",
+                "suggested_fix": "Generate a comparison with the parent run to review changes.",
+                "related_file": "comparison_report.json"
+              }
+            ],
+            "issues_removed": [],
+            "issues_persisting": [
+              {
+                "severity": "medium",
+                "type": "uncertainty",
+                "description": "Reference analysis reports dimensions requiring user confirmation: outer_size_mm.",
+                "suggested_fix": "Confirm dimensions before final manufacturing export.",
+                "related_file": "reference_analysis.json"
+              }
+            ],
+            "checks_changed": {}
+          },
+          "reference_changes": {
+            "source_has_references": true,
+            "target_has_references": true,
+            "reference_count_delta": 0,
+            "reference_analysis_preserved": true,
+            "confirmed_dimensions_preserved": false
+          },
+          "applied_changes": {
+            "dimension_confirmation_applied": false,
+            "spec_suggestions_applied": true,
+            "revision_applied": true,
+            "applied_suggestion_ids": [
+              "sug_003"
+            ],
+            "confirmed_dimension_targets": [],
+            "revision_summary": "Prepared rule-based design_spec revision."
+          },
+          "render_comparison": {
+            "source_renders": {
+              "iso": true,
+              "top": true,
+              "front": true,
+              "right": true,
+              "exploded_iso": true
+            },
+            "target_renders": {
+              "iso": true,
+              "top": true,
+              "front": true,
+              "right": true,
+              "exploded_iso": true
+            }
+          },
+          "warnings": [],
+          "errors": []
+        }
+      }
+    ]
+  },
+  "readiness_fix_suggestions_snapshot": {
+    "run_id": "run_021",
+    "project_id": "project_001",
+    "resolver_mode": "rule_based",
+    "status": "ready",
+    "summary": "Generated fix suggestions from manufacturing readiness warnings.",
+    "source_readiness": {
+      "status": "warning",
+      "score": 54
+    },
+    "fix_suggestions": [
+      {
+        "id": "fix_001",
+        "source_check_id": "chk_usb_cutout_confirmed",
+        "category": "dimension_confirmation",
+        "target": "requirements.cutouts[0].size_mm",
+        "operation": "confirm_required",
+        "current_value": [
+          12.0,
+          6.0
+        ],
+        "suggested_value": null,
+        "unit": "mm",
+        "confidence": 0.7,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "USB-C cutout dimensions should be confirmed against the connector and board.",
+        "expected_effect": "User-confirmed cutout dimensions reduce manufacturing uncertainty.",
+        "status": "pending"
+      },
+      {
+        "id": "fix_002",
+        "source_check_id": "chk_confirmed_dimensions",
+        "category": "dimension_confirmation",
+        "target": "requirements.outer_size_mm",
+        "operation": "confirm_required",
+        "current_value": [
+          80.0,
+          50.0,
+          25.0
+        ],
+        "suggested_value": null,
+        "unit": "mm",
+        "confidence": 0.8,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "Critical dimensions should be confirmed before manufacturing.",
+        "expected_effect": "Confirmed dimensions reduce manufacturing uncertainty.",
+        "status": "pending"
+      },
+      {
+        "id": "fix_003",
+        "source_check_id": "chk_confirmed_dimensions",
+        "category": "dimension_confirmation",
+        "target": "requirements.wall_thickness_mm",
+        "operation": "confirm_required",
+        "current_value": 3.0,
+        "suggested_value": null,
+        "unit": "mm",
+        "confidence": 0.8,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "Critical dimensions should be confirmed before manufacturing.",
+        "expected_effect": "Confirmed dimensions reduce manufacturing uncertainty.",
+        "status": "pending"
+      },
+      {
+        "id": "fix_004",
+        "source_check_id": "chk_confirmed_dimensions",
+        "category": "dimension_confirmation",
+        "target": "requirements.cutouts[0].size_mm",
+        "operation": "confirm_required",
+        "current_value": [
+          12.0,
+          6.0
+        ],
+        "suggested_value": null,
+        "unit": "mm",
+        "confidence": 0.7,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "USB-C cutout dimensions should be confirmed against the connector and board.",
+        "expected_effect": "User-confirmed cutout dimensions reduce manufacturing uncertainty.",
+        "status": "pending"
+      },
+      {
+        "id": "fix_005",
+        "source_check_id": "chk_parent_comparison_exists",
+        "category": "action",
+        "target": "comparison_report",
+        "operation": "generate_comparison",
+        "current_value": null,
+        "suggested_value": {
+          "source_run_id": "run_020",
+          "target_run_id": "run_021"
+        },
+        "unit": null,
+        "confidence": 1.0,
+        "severity": "low",
+        "requires_user_confirmation": false,
+        "reason": "Run was created from another run, but no comparison report exists.",
+        "expected_effect": "Creates a traceable comparison with the source run.",
+        "status": "accepted"
+      },
+      {
+        "id": "fix_006",
+        "source_check_id": "chk_pending_spec_suggestions",
+        "category": "spec_suggestion",
+        "target": "spec_suggestions",
+        "operation": "apply_existing_spec_suggestions",
+        "current_value": [
+          "sug_001",
+          "sug_002",
+          "sug_003"
+        ],
+        "suggested_value": {
+          "suggestion_ids": [
+            "sug_001",
+            "sug_002",
+            "sug_003"
+          ]
+        },
+        "unit": null,
+        "confidence": 0.75,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "Pending high-confidence spec suggestions are available.",
+        "expected_effect": "Applies existing reviewed spec suggestions through the spec suggestion workflow.",
+        "status": "pending"
+      }
+    ],
+    "warnings": [],
+    "errors": []
+  },
+  "post_apply": {
+    "review_status": null,
+    "readiness_status": null,
+    "readiness_score": null,
+    "comparison_created": false,
+    "recommendation": "No new run was created."
+  }
+}

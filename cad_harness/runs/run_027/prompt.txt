@@ -1,0 +1,1 @@
+Make an ESP32 enclosure with USB-C cutout and screw bosses.

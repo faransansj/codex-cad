@@ -1,0 +1,29 @@
+{
+  "status": "needs_revision",
+  "review_mode": "rule_based_mock",
+  "summary": "electronics_enclosure needs revision: 1 issue(s) found for prompt 'Create an electronics enclosure. Outer size 60 x 40 x 20 mm. Wall thickness 0.8 '.",
+  "issues": [
+    {
+      "severity": "medium",
+      "type": "manufacturability",
+      "description": "Wall thickness 0.8 mm is below configured minimum 1.2 mm.",
+      "suggested_fix": "Increase wall thickness or adjust the configured minimum wall thickness.",
+      "related_file": "validation_report.json"
+    }
+  ],
+  "checks": {
+    "has_design_spec": true,
+    "has_validation_report": true,
+    "has_renders": true,
+    "has_step": true,
+    "has_stl": true,
+    "fits_build_volume": true,
+    "wall_thickness_ok": false,
+    "multipart_available": true,
+    "has_references": false,
+    "has_reference_analysis": false,
+    "has_confirmed_dimensions": false,
+    "has_spec_suggestions": false,
+    "has_applied_spec_suggestions": false
+  }
+}

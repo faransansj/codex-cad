@@ -1,0 +1,67 @@
+{
+  "part_type": "electronics_enclosure",
+  "requirements": {
+    "outer_size_mm": [
+      82.0,
+      52.0,
+      26.0
+    ],
+    "wall_thickness_mm": 2.0,
+    "corner_radius_mm": 3.0,
+    "lid": {
+      "enabled": true,
+      "thickness_mm": 2.0,
+      "clearance_mm": 0.3
+    },
+    "screw_bosses": {
+      "enabled": true,
+      "outer_diameter_mm": 7.0,
+      "hole_diameter_mm": 3.2,
+      "height_mm": 8.0
+    },
+    "mounting_holes": {
+      "enabled": true,
+      "screw": "M3",
+      "count": 4,
+      "diameter_mm": 3.2,
+      "offset_from_edges_mm": 8.0
+    },
+    "cutouts": [
+      {
+        "type": "rectangular",
+        "face": "front",
+        "size_mm": [
+          12.0,
+          6.0
+        ],
+        "position": "front_center",
+        "offset_mm": [
+          0.0,
+          6.0
+        ]
+      }
+    ]
+  },
+  "assumptions": [
+    "USB-C cutout uses a placeholder size and should be confirmed."
+  ],
+  "uncertainties": [
+    {
+      "field": "requirements.cutouts[0].size_mm",
+      "reason": "Prompt requested USB-C but did not provide exact connector dimensions.",
+      "requires_user_confirmation": true
+    }
+  ],
+  "project_name": "electronics_enclosure",
+  "unit": "mm",
+  "constraints": {
+    "manufacturing": "FDM_3D_printing",
+    "avoid_supports": true
+  },
+  "spec_builder": {
+    "mode": "llm",
+    "provider": "local_command",
+    "validated": true,
+    "fallback_used": false
+  }
+}

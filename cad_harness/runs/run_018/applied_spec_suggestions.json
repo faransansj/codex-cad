@@ -1,0 +1,131 @@
+{
+  "source_run_id": "run_017",
+  "new_run_id": "run_018",
+  "accepted_suggestion_ids": [
+    "sug_003"
+  ],
+  "application_report": {
+    "accepted_suggestion_ids": [
+      "sug_003"
+    ],
+    "applied": [
+      {
+        "id": "sug_003",
+        "target": "requirements.cutouts",
+        "operation": "add",
+        "old_value": [
+          {
+            "type": "usb_c",
+            "face": "front",
+            "size_mm": [
+              12.0,
+              6.0
+            ],
+            "offset_mm": [
+              0.0,
+              8.0
+            ]
+          }
+        ],
+        "new_value": [
+          {
+            "type": "usb_c",
+            "face": "front",
+            "size_mm": [
+              12.0,
+              6.0
+            ],
+            "offset_mm": [
+              0.0,
+              8.0
+            ]
+          }
+        ]
+      }
+    ],
+    "skipped": [
+      {
+        "id": "sug_001",
+        "target": "requirements.mounting_holes.enabled",
+        "reason": "Not accepted."
+      },
+      {
+        "id": "sug_002",
+        "target": "requirements.screw_bosses.enabled",
+        "reason": "Not accepted."
+      }
+    ],
+    "errors": []
+  },
+  "spec_suggestions_snapshot": {
+    "run_id": "run_017",
+    "suggestion_mode": "rule_based",
+    "status": "ready",
+    "summary": "Generated safe design spec suggestions from reference analysis.",
+    "suggestions": [
+      {
+        "id": "sug_001",
+        "target": "requirements.mounting_holes.enabled",
+        "operation": "set",
+        "current_value": false,
+        "suggested_value": true,
+        "confidence": 0.7,
+        "requires_user_confirmation": true,
+        "reason": "Reference analysis detected possible screw or mounting holes.",
+        "source": {
+          "type": "reference_analysis",
+          "reference_id": "ref_001",
+          "feature": "possible_mounting_holes"
+        },
+        "status": "pending"
+      },
+      {
+        "id": "sug_002",
+        "target": "requirements.screw_bosses.enabled",
+        "operation": "set",
+        "current_value": false,
+        "suggested_value": true,
+        "confidence": 0.7,
+        "requires_user_confirmation": true,
+        "reason": "Electronics enclosure mounting holes usually need screw bosses.",
+        "source": {
+          "type": "reference_analysis",
+          "reference_id": "ref_001",
+          "feature": "possible_mounting_holes"
+        },
+        "status": "pending"
+      },
+      {
+        "id": "sug_003",
+        "target": "requirements.cutouts",
+        "operation": "add",
+        "current_value": [],
+        "suggested_value": {
+          "type": "usb_c",
+          "face": "front",
+          "size_mm": [
+            12.0,
+            6.0
+          ],
+          "offset_mm": [
+            0.0,
+            8.0
+          ]
+        },
+        "confidence": 0.7,
+        "requires_user_confirmation": true,
+        "reason": "Reference analysis detected a possible USB-C cutout. Default size and offset must be verified.",
+        "source": {
+          "type": "reference_analysis",
+          "reference_id": "ref_001",
+          "feature": "possible_usb_cutout"
+        },
+        "status": "applied"
+      }
+    ],
+    "warnings": [
+      "Dimension reference exists, but dimensions have not been confirmed."
+    ],
+    "errors": []
+  }
+}

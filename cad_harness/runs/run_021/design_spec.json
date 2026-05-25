@@ -1,0 +1,105 @@
+{
+  "project_name": "electronics_enclosure",
+  "unit": "mm",
+  "part_type": "electronics_enclosure",
+  "requirements": {
+    "outer_size_mm": [
+      80.0,
+      50.0,
+      25.0
+    ],
+    "wall_thickness_mm": 3.0,
+    "corner_radius_mm": 2.0,
+    "mounting_holes": {
+      "enabled": false,
+      "screw": "M3",
+      "count": 0,
+      "diameter_mm": 3.2,
+      "offset_from_edges_mm": 6.0
+    },
+    "lid": {
+      "enabled": true,
+      "thickness_mm": 2.0,
+      "clearance_mm": 0.3
+    },
+    "screw_bosses": {
+      "enabled": false,
+      "outer_diameter_mm": 7.0,
+      "hole_diameter_mm": 3.2,
+      "height_mm": 8.0
+    },
+    "cutouts": [
+      {
+        "type": "usb_c",
+        "face": "front",
+        "size_mm": [
+          12.0,
+          6.0
+        ],
+        "offset_mm": [
+          0.0,
+          8.0
+        ]
+      }
+    ]
+  },
+  "constraints": {
+    "manufacturing": "FDM_3D_printing",
+    "avoid_supports": true
+  },
+  "references": [
+    {
+      "id": "ref_001",
+      "label": "case_lid_usb_hole_dimension",
+      "view": "front",
+      "role": "geometry_reference"
+    }
+  ],
+  "reference_hints": {
+    "has_references": true,
+    "analysis_file": "reference_analysis.json",
+    "suggested_features": [
+      {
+        "feature": "front_view_reference",
+        "confidence": 1.0,
+        "source_reference": "ref_001"
+      },
+      {
+        "feature": "role_geometry_reference",
+        "confidence": 1.0,
+        "source_reference": "ref_001"
+      },
+      {
+        "feature": "lid_reference",
+        "confidence": 0.7,
+        "source_reference": "ref_001"
+      },
+      {
+        "feature": "enclosure_reference",
+        "confidence": 0.7,
+        "source_reference": "ref_001"
+      },
+      {
+        "feature": "possible_mounting_holes",
+        "confidence": 0.7,
+        "source_reference": "ref_001"
+      },
+      {
+        "feature": "possible_usb_cutout",
+        "confidence": 0.7,
+        "source_reference": "ref_001"
+      },
+      {
+        "feature": "possible_dimension_reference",
+        "confidence": 0.7,
+        "source_reference": "ref_001"
+      }
+    ],
+    "dimension_uncertainties": [
+      {
+        "target": "outer_size_mm",
+        "reason": "No reliable scale was provided in the image metadata."
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "run_id": "run_021",
+  "created_at": "2026-05-25T03:27:37.473119+00:00",
+  "creation_mode": "revision",
+  "created_from": "run_020",
+  "revision_plan_path": "revision_plan.json",
+  "copied_from_run": "run_020",
+  "references_copied_from": "run_020",
+  "reference_analysis_copied_from": "run_020",
+  "spec_suggestions_copied_from": "run_020",
+  "applied_spec_suggestions_copied_from": "run_020"
+}

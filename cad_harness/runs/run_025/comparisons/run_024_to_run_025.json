@@ -1,0 +1,103 @@
+{
+  "source_run_id": "run_024",
+  "target_run_id": "run_025",
+  "status": "ready",
+  "summary": "Target changed 1 design field(s).",
+  "relationship": {
+    "target_created_from_source": true,
+    "source_creation_mode": "readiness_fix_application",
+    "target_creation_mode": "manual_spec_edit",
+    "target_created_from": "run_024"
+  },
+  "design_changes": [
+    {
+      "path": "requirements.wall_thickness_mm",
+      "change_type": "changed",
+      "old_value": 1.2,
+      "new_value": 2.4,
+      "importance": "medium"
+    }
+  ],
+  "geometry_changes": {
+    "source_bbox_mm": [
+      60.0,
+      40.0,
+      20.0
+    ],
+    "target_bbox_mm": [
+      60.0,
+      40.0,
+      20.0
+    ],
+    "bbox_delta_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bbox_changed": false
+  },
+  "validation_changes": {
+    "source_status": "success",
+    "target_status": "success",
+    "source_selected_template": "electronics_enclosure",
+    "target_selected_template": "electronics_enclosure",
+    "source_part_type": "electronics_enclosure",
+    "target_part_type": "electronics_enclosure",
+    "warnings_added": [],
+    "warnings_removed": [],
+    "errors_added": [],
+    "errors_removed": [],
+    "generated_files_changed": {}
+  },
+  "review_changes": {
+    "source_status": "pass",
+    "target_status": "pass",
+    "source_summary": "electronics_enclosure passed rule-based review with no blocking issues.",
+    "target_summary": "electronics_enclosure passed rule-based review with no blocking issues.",
+    "issues_added": [],
+    "issues_removed": [],
+    "issues_persisting": [
+      {
+        "severity": "low",
+        "type": "uncertainty",
+        "description": "This run was derived from another run, but no comparison report exists.",
+        "suggested_fix": "Generate a comparison with the parent run to review changes.",
+        "related_file": "comparison_report.json"
+      }
+    ],
+    "checks_changed": {}
+  },
+  "reference_changes": {
+    "source_has_references": false,
+    "target_has_references": false,
+    "reference_count_delta": 0,
+    "reference_analysis_preserved": false,
+    "confirmed_dimensions_preserved": false
+  },
+  "applied_changes": {
+    "dimension_confirmation_applied": false,
+    "spec_suggestions_applied": false,
+    "revision_applied": false,
+    "applied_suggestion_ids": [],
+    "confirmed_dimension_targets": [],
+    "revision_summary": null
+  },
+  "render_comparison": {
+    "source_renders": {
+      "iso": true,
+      "top": true,
+      "front": true,
+      "right": true,
+      "exploded_iso": true
+    },
+    "target_renders": {
+      "iso": true,
+      "top": true,
+      "front": true,
+      "right": true,
+      "exploded_iso": true
+    }
+  },
+  "warnings": [],
+  "errors": []
+}

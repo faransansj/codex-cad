@@ -1,0 +1,7 @@
+{
+  "run_id": "run_023",
+  "created_at": "2026-05-25T08:13:27.546312+00:00",
+  "creation_mode": "readiness_fix_application",
+  "created_from": "run_022",
+  "applied_readiness_fixes_from": "run_022"
+}

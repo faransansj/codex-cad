@@ -1,0 +1,68 @@
+{
+  "project_id": "project_001",
+  "root_runs": [
+    "run_017"
+  ],
+  "nodes": [
+    {
+      "run_id": "run_017",
+      "created_from": null,
+      "creation_mode": "new",
+      "review_status": "needs_revision",
+      "validation_status": "success",
+      "has_references": true,
+      "has_reference_analysis": true,
+      "has_confirmed_dimensions": false,
+      "has_spec_suggestions": true,
+      "has_applied_spec_suggestions": false,
+      "comparison_count": 0,
+      "children": [
+        "run_020"
+      ]
+    },
+    {
+      "run_id": "run_020",
+      "created_from": "run_017",
+      "creation_mode": "spec_suggestion_application",
+      "review_status": "needs_revision",
+      "validation_status": "success",
+      "has_references": true,
+      "has_reference_analysis": true,
+      "has_confirmed_dimensions": false,
+      "has_spec_suggestions": true,
+      "has_applied_spec_suggestions": true,
+      "comparison_count": 1,
+      "children": [
+        "run_021"
+      ]
+    },
+    {
+      "run_id": "run_021",
+      "created_from": "run_020",
+      "creation_mode": "revision",
+      "review_status": "needs_revision",
+      "validation_status": "success",
+      "has_references": true,
+      "has_reference_analysis": true,
+      "has_confirmed_dimensions": false,
+      "has_spec_suggestions": true,
+      "has_applied_spec_suggestions": true,
+      "comparison_count": 0,
+      "children": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "run_017",
+      "target": "run_020",
+      "relationship": "spec_suggestion_application"
+    },
+    {
+      "source": "run_020",
+      "target": "run_021",
+      "relationship": "revision"
+    }
+  ],
+  "warnings": [],
+  "errors": []
+}

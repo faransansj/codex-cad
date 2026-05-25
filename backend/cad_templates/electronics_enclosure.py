@@ -1,0 +1,130 @@
+import pprint
+from typing import Any
+
+
+def generate_model_code(design_spec: dict[str, Any], manufacturing_config: dict[str, Any]) -> str:
+    params_literal = pprint.pformat(design_spec, sort_dicts=False, width=100)
+    config_literal = pprint.pformat(manufacturing_config, sort_dicts=False, width=100)
+    return f'''"""Generated build123d electronics enclosure model."""
+
+import shutil
+from pathlib import Path
+
+from build123d import *
+
+
+PARAMETERS = {params_literal}
+MANUFACTURING_CONFIG = {config_literal}
+
+
+def generate_model(params):
+    req = params["requirements"]
+    outer_x, outer_y, outer_z = req["outer_size_mm"]
+    wall = req["wall_thickness_mm"]
+    lid = req.get("lid", {{}})
+    lid_enabled = lid.get("enabled", True)
+    lid_thickness = lid.get("thickness_mm", 2.0 if lid_enabled else 0.0)
+    lid_clearance = lid.get("clearance_mm", 0.3)
+    base_z = max(outer_z - lid_thickness, wall + 1.0)
+    corner_radius = min(req.get("corner_radius_mm", 0), outer_x / 3, outer_y / 3, outer_z / 3)
+    mounting = req.get("mounting_holes", {{}})
+    bosses = req.get("screw_bosses", {{}})
+    cutouts = req.get("cutouts", [])
+
+    with BuildPart() as base_model:
+        with Locations((0, 0, base_z / 2)):
+            Box(outer_x, outer_y, base_z)
+
+        if corner_radius > 0:
+            try:
+                fillet(base_model.edges().filter_by(Axis.Z), radius=min(corner_radius, base_z / 3))
+            except Exception:
+                # Filleting can fail for very small dimensions; keep the base solid usable.
+                pass
+
+        inner_x = max(outer_x - 2 * wall, 0.1)
+        inner_y = max(outer_y - 2 * wall, 0.1)
+        inner_z = max(base_z - wall, 0.1)
+        with Locations((0, 0, wall + inner_z / 2)):
+            Box(inner_x, inner_y, inner_z + 0.2, mode=Mode.SUBTRACT)
+
+        hole_locations = []
+        if mounting.get("enabled") and mounting.get("count", 0) >= 4:
+            offset = mounting.get("offset_from_edges_mm", 6.0)
+            hole_locations = [
+                (-outer_x / 2 + offset, -outer_y / 2 + offset),
+                (outer_x / 2 - offset, -outer_y / 2 + offset),
+                (-outer_x / 2 + offset, outer_y / 2 - offset),
+                (outer_x / 2 - offset, outer_y / 2 - offset),
+            ]
+
+        if hole_locations and bosses.get("enabled", True):
+            boss_outer = bosses.get("outer_diameter_mm", 7.0)
+            boss_hole = bosses.get("hole_diameter_mm", mounting.get("diameter_mm", 3.2))
+            boss_height = min(bosses.get("height_mm", 8.0), max(base_z - wall, 1.0))
+            boss_locations = [(x, y, wall + boss_height / 2) for x, y in hole_locations]
+            with Locations(*boss_locations):
+                Cylinder(radius=boss_outer / 2, height=boss_height, mode=Mode.ADD)
+            with Locations(*boss_locations):
+                Cylinder(radius=boss_hole / 2, height=boss_height + 1.0, mode=Mode.SUBTRACT)
+
+        for cutout in cutouts:
+            if cutout.get("type") == "rectangular" and cutout.get("position") == "front_center":
+                cutout_w, cutout_h = cutout.get("size_mm", [12, 6])
+                with Locations((0, -outer_y / 2, wall + cutout_h / 2)):
+                    Box(cutout_w, wall + 2, cutout_h, mode=Mode.SUBTRACT)
+
+    base = base_model.part
+
+    with BuildPart() as lid_model:
+        with Locations((0, 0, base_z + lid_thickness / 2)):
+            Box(outer_x, outer_y, lid_thickness)
+
+        if corner_radius > 0:
+            try:
+                fillet(lid_model.edges().filter_by(Axis.Z), radius=min(corner_radius, lid_thickness / 2))
+            except Exception:
+                pass
+
+        lip_height = min(2.0, max(lid_thickness, 0.8))
+        lip_x = max(outer_x - 2 * wall - 2 * lid_clearance, 0.1)
+        lip_y = max(outer_y - 2 * wall - 2 * lid_clearance, 0.1)
+        with Locations((0, 0, base_z - lip_height / 2)):
+            Box(lip_x, lip_y, lip_height, mode=Mode.ADD)
+
+        if hole_locations:
+            diameter = mounting.get("diameter_mm", 3.2)
+            lid_hole_locations = [(x, y, base_z + lid_thickness / 2) for x, y in hole_locations]
+            with Locations(*lid_hole_locations):
+                Cylinder(radius=diameter / 2, height=lid_thickness + lip_height + 2, mode=Mode.SUBTRACT)
+
+    lid_part = lid_model.part
+
+    with BuildPart() as full_model:
+        add(base)
+        add(lid_part)
+
+    return {{
+        "full_model": full_model.part,
+        "base": base,
+        "lid": lid_part,
+    }}
+
+
+def export_model(model_parts, output_dir):
+    output = Path(output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    export_step(model_parts["full_model"], output / "full_model.step")
+    export_stl(model_parts["full_model"], output / "full_model.stl")
+    export_step(model_parts["base"], output / "base.step")
+    export_stl(model_parts["base"], output / "base.stl")
+    export_step(model_parts["lid"], output / "lid.step")
+    export_stl(model_parts["lid"], output / "lid.stl")
+    shutil.copyfile(output / "full_model.step", output / "model.step")
+    shutil.copyfile(output / "full_model.stl", output / "model.stl")
+
+
+if __name__ == "__main__":
+    model_parts = generate_model(PARAMETERS)
+    export_model(model_parts, "./exports")
+'''

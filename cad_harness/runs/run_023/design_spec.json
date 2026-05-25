@@ -1,0 +1,37 @@
+{
+  "project_name": "electronics_enclosure",
+  "unit": "mm",
+  "part_type": "electronics_enclosure",
+  "requirements": {
+    "outer_size_mm": [
+      60.0,
+      40.0,
+      20.0
+    ],
+    "wall_thickness_mm": 1.2,
+    "corner_radius_mm": 4.0,
+    "mounting_holes": {
+      "enabled": false,
+      "screw": "M3",
+      "count": 0,
+      "diameter_mm": 3.2,
+      "offset_from_edges_mm": 6.0
+    },
+    "lid": {
+      "enabled": true,
+      "thickness_mm": 2.0,
+      "clearance_mm": 0.3
+    },
+    "screw_bosses": {
+      "enabled": false,
+      "outer_diameter_mm": 7.0,
+      "hole_diameter_mm": 3.2,
+      "height_mm": 8.0
+    },
+    "cutouts": []
+  },
+  "constraints": {
+    "manufacturing": "FDM_3D_printing",
+    "avoid_supports": true
+  }
+}

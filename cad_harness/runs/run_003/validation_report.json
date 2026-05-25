@@ -1,0 +1,33 @@
+{
+  "status": "success",
+  "selected_template": "pcb_mounting_plate",
+  "part_type": "pcb_mounting_plate",
+  "files": {
+    "step_exists": true,
+    "stl_exists": true,
+    "step_size_bytes": 46449,
+    "stl_size_bytes": 127884
+  },
+  "generated_files": {
+    "step": "exports/model.step",
+    "stl": "exports/model.stl",
+    "model_py": "model.py"
+  },
+  "geometry": {
+    "stl_bounding_box_mm": [
+      60.0,
+      40.0,
+      3.0
+    ]
+  },
+  "warnings": [],
+  "errors": [],
+  "execution": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "",
+    "timeout_seconds": 60,
+    "timed_out": false
+  },
+  "run_id": "run_003"
+}

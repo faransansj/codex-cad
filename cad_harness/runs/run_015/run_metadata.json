@@ -1,0 +1,9 @@
+{
+  "run_id": "run_015",
+  "created_at": "2026-05-25T03:07:34.245568+00:00",
+  "creation_mode": "dimension_confirmation",
+  "created_from": "run_014",
+  "confirmed_dimensions_from": "run_014",
+  "references_copied_from": "run_014",
+  "reference_analysis_copied_from": "run_014"
+}

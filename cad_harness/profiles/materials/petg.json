@@ -1,0 +1,7 @@
+{
+  "name": "PETG",
+  "recommended_nozzle_temp_c": [230, 250],
+  "recommended_bed_temp_c": [70, 85],
+  "notes": "Tougher than PLA, better heat resistance, usually needs slightly larger fit clearances."
+}
+

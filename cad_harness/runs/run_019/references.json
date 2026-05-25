@@ -1,0 +1,16 @@
+{
+  "references": [
+    {
+      "id": "ref_001",
+      "filename": "iso.png",
+      "stored_path": "references/iso.png",
+      "type": "image",
+      "label": "case_lid_usb_hole_dimension",
+      "view": "front",
+      "role": "geometry_reference",
+      "description": "Reference suggests lid, mounting holes, USB-C cutout, and dimension marks without scale.",
+      "confidence": 1.0,
+      "source": "user_upload"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "project_id": "project_001",
+  "name": "ESP32 enclosure",
+  "description": "Electronics enclosure prototype.",
+  "created_at": "2026-05-25T04:00:55.919102+00:00",
+  "updated_at": "2026-05-25T09:30:21.216653+00:00",
+  "run_ids": [
+    "run_017",
+    "run_020",
+    "run_021",
+    "run_022",
+    "run_024",
+    "run_025"
+  ],
+  "selected_run_id": "run_020",
+  "selected_reason": "Best candidate after review.",
+  "tags": [
+    "enclosure",
+    "esp32"
+  ],
+  "metadata": {
+    "status": "active"
+  }
+}

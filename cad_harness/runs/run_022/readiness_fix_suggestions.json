@@ -1,0 +1,63 @@
+{
+  "run_id": "run_022",
+  "project_id": null,
+  "resolver_mode": "rule_based",
+  "status": "ready",
+  "summary": "Generated fix suggestions from manufacturing readiness warnings.",
+  "source_readiness": {
+    "status": "warning",
+    "score": 68
+  },
+  "fix_suggestions": [
+    {
+      "id": "fix_001",
+      "source_check_id": "chk_validation_warnings",
+      "category": "design_spec",
+      "target": "requirements.wall_thickness_mm",
+      "operation": "set",
+      "current_value": 0.8,
+      "suggested_value": 1.2,
+      "unit": "mm",
+      "confidence": 0.9,
+      "severity": "medium",
+      "requires_user_confirmation": false,
+      "reason": "Wall thickness is below the configured minimum wall thickness.",
+      "expected_effect": "Improves printability and reduces readiness warning.",
+      "status": "pending"
+    },
+    {
+      "id": "fix_002",
+      "source_check_id": "chk_review_medium_issues",
+      "category": "design_spec",
+      "target": "requirements.wall_thickness_mm",
+      "operation": "set",
+      "current_value": 0.8,
+      "suggested_value": 1.2,
+      "unit": "mm",
+      "confidence": 0.9,
+      "severity": "medium",
+      "requires_user_confirmation": false,
+      "reason": "Wall thickness is below the configured minimum wall thickness.",
+      "expected_effect": "Improves printability and reduces readiness warning.",
+      "status": "pending"
+    },
+    {
+      "id": "fix_003",
+      "source_check_id": "chk_thickness_minimum",
+      "category": "design_spec",
+      "target": "requirements.wall_thickness_mm",
+      "operation": "set",
+      "current_value": 0.8,
+      "suggested_value": 1.2,
+      "unit": "mm",
+      "confidence": 0.9,
+      "severity": "medium",
+      "requires_user_confirmation": false,
+      "reason": "Wall thickness is below the configured minimum wall thickness.",
+      "expected_effect": "Improves printability and reduces readiness warning.",
+      "status": "pending"
+    }
+  ],
+  "warnings": [],
+  "errors": []
+}

@@ -1,0 +1,108 @@
+{
+  "source_run_id": "run_022",
+  "new_run_id": "run_023",
+  "project_id": null,
+  "accepted_fix_ids": [
+    "fix_001"
+  ],
+  "application_report": {
+    "accepted_fix_ids": [
+      "fix_001"
+    ],
+    "applied_design_fixes": [
+      {
+        "id": "fix_001",
+        "target": "requirements.wall_thickness_mm",
+        "operation": "set",
+        "old_value": 0.8,
+        "new_value": 1.2
+      }
+    ],
+    "action_requests": [],
+    "required_confirmations": [],
+    "skipped": [
+      {
+        "id": "fix_002",
+        "target": "requirements.wall_thickness_mm",
+        "reason": "Not accepted."
+      },
+      {
+        "id": "fix_003",
+        "target": "requirements.wall_thickness_mm",
+        "reason": "Not accepted."
+      }
+    ],
+    "errors": [],
+    "action_results": []
+  },
+  "readiness_fix_suggestions_snapshot": {
+    "run_id": "run_022",
+    "project_id": null,
+    "resolver_mode": "rule_based",
+    "status": "ready",
+    "summary": "Generated fix suggestions from manufacturing readiness warnings.",
+    "source_readiness": {
+      "status": "warning",
+      "score": 68
+    },
+    "fix_suggestions": [
+      {
+        "id": "fix_001",
+        "source_check_id": "chk_validation_warnings",
+        "category": "design_spec",
+        "target": "requirements.wall_thickness_mm",
+        "operation": "set",
+        "current_value": 0.8,
+        "suggested_value": 1.2,
+        "unit": "mm",
+        "confidence": 0.9,
+        "severity": "medium",
+        "requires_user_confirmation": false,
+        "reason": "Wall thickness is below the configured minimum wall thickness.",
+        "expected_effect": "Improves printability and reduces readiness warning.",
+        "status": "applied"
+      },
+      {
+        "id": "fix_002",
+        "source_check_id": "chk_review_medium_issues",
+        "category": "design_spec",
+        "target": "requirements.wall_thickness_mm",
+        "operation": "set",
+        "current_value": 0.8,
+        "suggested_value": 1.2,
+        "unit": "mm",
+        "confidence": 0.9,
+        "severity": "medium",
+        "requires_user_confirmation": false,
+        "reason": "Wall thickness is below the configured minimum wall thickness.",
+        "expected_effect": "Improves printability and reduces readiness warning.",
+        "status": "pending"
+      },
+      {
+        "id": "fix_003",
+        "source_check_id": "chk_thickness_minimum",
+        "category": "design_spec",
+        "target": "requirements.wall_thickness_mm",
+        "operation": "set",
+        "current_value": 0.8,
+        "suggested_value": 1.2,
+        "unit": "mm",
+        "confidence": 0.9,
+        "severity": "medium",
+        "requires_user_confirmation": false,
+        "reason": "Wall thickness is below the configured minimum wall thickness.",
+        "expected_effect": "Improves printability and reduces readiness warning.",
+        "status": "pending"
+      }
+    ],
+    "warnings": [],
+    "errors": []
+  },
+  "post_apply": {
+    "review_status": "pass",
+    "readiness_status": "pass",
+    "readiness_score": 100,
+    "comparison_created": true,
+    "recommendation": "New run created. Review before selecting as final."
+  }
+}

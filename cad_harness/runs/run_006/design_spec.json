@@ -1,0 +1,24 @@
+{
+  "project_name": "pcb_mounting_plate",
+  "unit": "mm",
+  "part_type": "pcb_mounting_plate",
+  "requirements": {
+    "outer_size_mm": [
+      60.0,
+      40.0,
+      3.0
+    ],
+    "corner_radius_mm": 2.0,
+    "mounting_holes": {
+      "enabled": true,
+      "screw": "M3",
+      "count": 4,
+      "diameter_mm": 3.2,
+      "offset_from_edges_mm": 5.0
+    }
+  },
+  "constraints": {
+    "manufacturing": "FDM_3D_printing",
+    "avoid_supports": true
+  }
+}

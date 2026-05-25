@@ -1,0 +1,172 @@
+{
+  "source_run_id": "run_020",
+  "new_run_id": null,
+  "project_id": "project_001",
+  "accepted_fix_ids": [
+    "fix_001"
+  ],
+  "application_report": {
+    "accepted_fix_ids": [
+      "fix_001"
+    ],
+    "applied_design_fixes": [],
+    "action_requests": [],
+    "required_confirmations": [
+      {
+        "id": "fix_001",
+        "target": "requirements.cutouts[0].size_mm",
+        "current_value": [
+          12.0,
+          6.0
+        ],
+        "reason": "USB-C cutout dimensions should be confirmed against the connector and board."
+      }
+    ],
+    "skipped": [
+      {
+        "id": "fix_002",
+        "target": "requirements.outer_size_mm",
+        "reason": "Not accepted."
+      },
+      {
+        "id": "fix_003",
+        "target": "requirements.wall_thickness_mm",
+        "reason": "Not accepted."
+      },
+      {
+        "id": "fix_004",
+        "target": "requirements.cutouts[0].size_mm",
+        "reason": "Not accepted."
+      },
+      {
+        "id": "fix_005",
+        "target": "spec_suggestions",
+        "reason": "Not accepted."
+      }
+    ],
+    "errors": [],
+    "action_results": []
+  },
+  "readiness_fix_suggestions_snapshot": {
+    "run_id": "run_020",
+    "project_id": "project_001",
+    "resolver_mode": "rule_based",
+    "status": "ready",
+    "summary": "Generated fix suggestions from manufacturing readiness warnings.",
+    "source_readiness": {
+      "status": "warning",
+      "score": 60
+    },
+    "fix_suggestions": [
+      {
+        "id": "fix_001",
+        "source_check_id": "chk_usb_cutout_confirmed",
+        "category": "dimension_confirmation",
+        "target": "requirements.cutouts[0].size_mm",
+        "operation": "confirm_required",
+        "current_value": [
+          12.0,
+          6.0
+        ],
+        "suggested_value": null,
+        "unit": "mm",
+        "confidence": 0.7,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "USB-C cutout dimensions should be confirmed against the connector and board.",
+        "expected_effect": "User-confirmed cutout dimensions reduce manufacturing uncertainty.",
+        "status": "needs_user_input"
+      },
+      {
+        "id": "fix_002",
+        "source_check_id": "chk_confirmed_dimensions",
+        "category": "dimension_confirmation",
+        "target": "requirements.outer_size_mm",
+        "operation": "confirm_required",
+        "current_value": [
+          80.0,
+          50.0,
+          25.0
+        ],
+        "suggested_value": null,
+        "unit": "mm",
+        "confidence": 0.8,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "Critical dimensions should be confirmed before manufacturing.",
+        "expected_effect": "Confirmed dimensions reduce manufacturing uncertainty.",
+        "status": "pending"
+      },
+      {
+        "id": "fix_003",
+        "source_check_id": "chk_confirmed_dimensions",
+        "category": "dimension_confirmation",
+        "target": "requirements.wall_thickness_mm",
+        "operation": "confirm_required",
+        "current_value": 2.0,
+        "suggested_value": null,
+        "unit": "mm",
+        "confidence": 0.8,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "Critical dimensions should be confirmed before manufacturing.",
+        "expected_effect": "Confirmed dimensions reduce manufacturing uncertainty.",
+        "status": "pending"
+      },
+      {
+        "id": "fix_004",
+        "source_check_id": "chk_confirmed_dimensions",
+        "category": "dimension_confirmation",
+        "target": "requirements.cutouts[0].size_mm",
+        "operation": "confirm_required",
+        "current_value": [
+          12.0,
+          6.0
+        ],
+        "suggested_value": null,
+        "unit": "mm",
+        "confidence": 0.7,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "USB-C cutout dimensions should be confirmed against the connector and board.",
+        "expected_effect": "User-confirmed cutout dimensions reduce manufacturing uncertainty.",
+        "status": "pending"
+      },
+      {
+        "id": "fix_005",
+        "source_check_id": "chk_pending_spec_suggestions",
+        "category": "spec_suggestion",
+        "target": "spec_suggestions",
+        "operation": "apply_existing_spec_suggestions",
+        "current_value": [
+          "sug_001",
+          "sug_002",
+          "sug_003"
+        ],
+        "suggested_value": {
+          "suggestion_ids": [
+            "sug_001",
+            "sug_002",
+            "sug_003"
+          ]
+        },
+        "unit": null,
+        "confidence": 0.75,
+        "severity": "medium",
+        "requires_user_confirmation": true,
+        "reason": "Pending high-confidence spec suggestions are available.",
+        "expected_effect": "Applies existing reviewed spec suggestions through the spec suggestion workflow.",
+        "status": "pending"
+      }
+    ],
+    "warnings": [],
+    "errors": []
+  },
+  "post_apply": {
+    "review_status": null,
+    "readiness_status": null,
+    "readiness_score": null,
+    "comparison_created": false,
+    "recommendation": "No new run was created."
+  }
+}

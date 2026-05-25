@@ -1,0 +1,9 @@
+{
+  "run_id": "run_019",
+  "created_at": "2026-05-25T03:25:33.445958+00:00",
+  "creation_mode": "spec_suggestion_application",
+  "created_from": "run_017",
+  "applied_suggestions_from": "run_017",
+  "references_copied_from": "run_017",
+  "reference_analysis_copied_from": "run_017"
+}

@@ -1,0 +1,43 @@
+{
+  "status": "failed",
+  "selected_template": "electronics_enclosure",
+  "part_type": "electronics_enclosure",
+  "files": {
+    "step_exists": false,
+    "stl_exists": false,
+    "step_size_bytes": 0,
+    "stl_size_bytes": 0
+  },
+  "generated_files": {
+    "model_step": false,
+    "model_stl": false,
+    "full_model_step": false,
+    "full_model_stl": false,
+    "base_step": false,
+    "base_stl": false,
+    "lid_step": false,
+    "lid_stl": false,
+    "model_py": true
+  },
+  "parts": [],
+  "geometry": {
+    "stl_bounding_box_mm": null
+  },
+  "warnings": [],
+  "errors": [
+    "Generated model.py failed to execute.",
+    "STEP export was not created.",
+    "STL export was not created."
+  ],
+  "execution": {
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"/home/midori/Projects/codex-cad/cad-web-harness/cad_harness/runs/run_031/model.py\", line 6, in <module>\n    from build123d import *\nModuleNotFoundError: No module named 'build123d'\n",
+    "timeout_seconds": 1,
+    "timed_out": false
+  },
+  "run_id": "run_031",
+  "renders": {},
+  "render_status": "skipped",
+  "render_warnings": []
+}

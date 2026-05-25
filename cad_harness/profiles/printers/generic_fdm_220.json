@@ -1,0 +1,9 @@
+{
+  "printer_name": "Generic FDM 220",
+  "technology": "FDM",
+  "build_volume_mm": [220, 220, 220],
+  "nozzle_diameter_mm": 0.4,
+  "layer_height_mm": 0.2,
+  "material": "PLA"
+}
+

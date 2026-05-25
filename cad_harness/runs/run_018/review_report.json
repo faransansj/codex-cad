@@ -1,0 +1,29 @@
+{
+  "status": "needs_revision",
+  "review_mode": "rule_based_mock",
+  "summary": "electronics_enclosure needs revision: 1 issue(s) found for prompt 'Create a basic electronics enclosure. Outer size 80 x 50 x 25 mm. Wall thickness'.",
+  "issues": [
+    {
+      "severity": "medium",
+      "type": "uncertainty",
+      "description": "Reference analysis reports dimensions requiring user confirmation: outer_size_mm.",
+      "suggested_fix": "Confirm dimensions before final manufacturing export.",
+      "related_file": "reference_analysis.json"
+    }
+  ],
+  "checks": {
+    "has_design_spec": true,
+    "has_validation_report": true,
+    "has_renders": true,
+    "has_step": true,
+    "has_stl": true,
+    "fits_build_volume": true,
+    "wall_thickness_ok": true,
+    "multipart_available": true,
+    "has_references": true,
+    "has_reference_analysis": true,
+    "has_confirmed_dimensions": false,
+    "has_spec_suggestions": true,
+    "has_applied_spec_suggestions": true
+  }
+}

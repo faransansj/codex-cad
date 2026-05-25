@@ -1,0 +1,25 @@
+{
+  "source_run_id": "run_024",
+  "new_run_id": "run_025",
+  "project_id": "project_001",
+  "note": "Manual wall thickness verification.",
+  "edits": [
+    {
+      "path": "requirements.wall_thickness_mm",
+      "old_value": 1.2,
+      "new_value": 2.4
+    }
+  ],
+  "validation": {
+    "status": "valid",
+    "warnings": [],
+    "errors": []
+  },
+  "post_apply": {
+    "review_status": "pass",
+    "readiness_status": "pass",
+    "readiness_score": 97,
+    "comparison_created": true,
+    "recommendation": "New manually edited run created. Review before selecting as final."
+  }
+}

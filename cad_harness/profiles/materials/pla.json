@@ -1,0 +1,7 @@
+{
+  "name": "PLA",
+  "recommended_nozzle_temp_c": [195, 220],
+  "recommended_bed_temp_c": [50, 65],
+  "notes": "Easy FDM material with low warp. Good default for enclosure prototypes."
+}
+

@@ -1,0 +1,121 @@
+{
+  "source_run_id": "run_017",
+  "target_run_id": "run_020",
+  "status": "ready",
+  "summary": "Target changed high-impact design fields: requirements.cutouts[0]. Spec suggestions applied: sug_003.",
+  "relationship": {
+    "target_created_from_source": true,
+    "source_creation_mode": "new",
+    "target_creation_mode": "spec_suggestion_application",
+    "target_created_from": "run_017"
+  },
+  "design_changes": [
+    {
+      "path": "requirements.cutouts[0]",
+      "change_type": "added",
+      "old_value": null,
+      "new_value": {
+        "type": "usb_c",
+        "face": "front",
+        "size_mm": [
+          12.0,
+          6.0
+        ],
+        "offset_mm": [
+          0.0,
+          8.0
+        ]
+      },
+      "importance": "high"
+    }
+  ],
+  "geometry_changes": {
+    "source_bbox_mm": [
+      80.0,
+      50.0,
+      25.0
+    ],
+    "target_bbox_mm": [
+      80.0,
+      50.0,
+      25.0
+    ],
+    "bbox_delta_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bbox_changed": false
+  },
+  "validation_changes": {
+    "source_status": "success",
+    "target_status": "success",
+    "source_selected_template": "electronics_enclosure",
+    "target_selected_template": "electronics_enclosure",
+    "source_part_type": "electronics_enclosure",
+    "target_part_type": "electronics_enclosure",
+    "warnings_added": [],
+    "warnings_removed": [],
+    "errors_added": [],
+    "errors_removed": [],
+    "generated_files_changed": {}
+  },
+  "review_changes": {
+    "source_status": "needs_revision",
+    "target_status": "needs_revision",
+    "source_summary": "electronics_enclosure needs revision: 1 issue(s) found for prompt 'Create a basic electronics enclosure. Outer size 80 x 50 x 25 mm. Wall thickness'.",
+    "target_summary": "electronics_enclosure needs revision: 1 issue(s) found for prompt 'Create a basic electronics enclosure. Outer size 80 x 50 x 25 mm. Wall thickness'.",
+    "issues_added": [],
+    "issues_removed": [],
+    "issues_persisting": [
+      {
+        "severity": "medium",
+        "type": "uncertainty",
+        "description": "Reference analysis reports dimensions requiring user confirmation: outer_size_mm.",
+        "suggested_fix": "Confirm dimensions before final manufacturing export.",
+        "related_file": "reference_analysis.json"
+      }
+    ],
+    "checks_changed": {
+      "has_applied_spec_suggestions": {
+        "source": false,
+        "target": true
+      }
+    }
+  },
+  "reference_changes": {
+    "source_has_references": true,
+    "target_has_references": true,
+    "reference_count_delta": 0,
+    "reference_analysis_preserved": true,
+    "confirmed_dimensions_preserved": false
+  },
+  "applied_changes": {
+    "dimension_confirmation_applied": false,
+    "spec_suggestions_applied": true,
+    "revision_applied": false,
+    "applied_suggestion_ids": [
+      "sug_003"
+    ],
+    "confirmed_dimension_targets": [],
+    "revision_summary": null
+  },
+  "render_comparison": {
+    "source_renders": {
+      "iso": true,
+      "top": true,
+      "front": true,
+      "right": true,
+      "exploded_iso": true
+    },
+    "target_renders": {
+      "iso": true,
+      "top": true,
+      "front": true,
+      "right": true,
+      "exploded_iso": true
+    }
+  },
+  "warnings": [],
+  "errors": []
+}

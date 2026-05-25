@@ -1,0 +1,16 @@
+{
+  "references": [
+    {
+      "id": "ref_001",
+      "filename": "iso.png",
+      "stored_path": "references/iso.png",
+      "type": "image",
+      "label": "case_top",
+      "view": "top",
+      "role": "dimension_reference",
+      "description": "Top reference without reliable scale.",
+      "confidence": 1.0,
+      "source": "user_upload"
+    }
+  ]
+}

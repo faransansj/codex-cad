@@ -1,0 +1,17 @@
+{
+  "run_id": "run_031",
+  "mode": "llm_with_fallback",
+  "provider": "local_command",
+  "fallback_used": true,
+  "fallback_reason": "llm_parse_error",
+  "validation_status": "valid",
+  "warnings": [
+    "USB-C cutout uses placeholder [12, 6] dimensions and should be confirmed.",
+    "LLM builder failed; used rule-based fallback: LLM spec JSON parse failed: Expecting value: line 1 column 1 (char 0)"
+  ],
+  "errors": [],
+  "assumptions": [],
+  "uncertainties": [],
+  "prompt_excerpt": "Make an ESP32 enclosure with USB-C cutout.",
+  "created_at": "2026-05-25T13:34:19.196179+00:00"
+}

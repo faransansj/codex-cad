@@ -1,0 +1,24 @@
+{
+  "run_id": "run_027",
+  "mode": "llm",
+  "provider": "local_command",
+  "fallback_used": false,
+  "fallback_reason": null,
+  "validation_status": "valid",
+  "warnings": [
+    "USB-C cutout uses placeholder [12, 6] dimensions and should be confirmed."
+  ],
+  "errors": [],
+  "assumptions": [
+    "USB-C cutout uses a placeholder size and should be confirmed."
+  ],
+  "uncertainties": [
+    {
+      "field": "requirements.cutouts[0].size_mm",
+      "reason": "Prompt requested USB-C but did not provide exact connector dimensions.",
+      "requires_user_confirmation": true
+    }
+  ],
+  "prompt_excerpt": "Make an ESP32 enclosure with USB-C cutout and screw bosses.",
+  "created_at": "2026-05-25T10:23:36.656939+00:00"
+}

@@ -1,0 +1,33 @@
+{
+  "status": "success",
+  "selected_template": "electronics_enclosure",
+  "part_type": "electronics_enclosure",
+  "files": {
+    "step_exists": true,
+    "stl_exists": true,
+    "step_size_bytes": 76142,
+    "stl_size_bytes": 129684
+  },
+  "generated_files": {
+    "step": "exports/model.step",
+    "stl": "exports/model.stl",
+    "model_py": "model.py"
+  },
+  "geometry": {
+    "stl_bounding_box_mm": [
+      80.0,
+      50.0,
+      25.0
+    ]
+  },
+  "warnings": [],
+  "errors": [],
+  "execution": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "",
+    "timeout_seconds": 60,
+    "timed_out": false
+  },
+  "run_id": "run_002"
+}

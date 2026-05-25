@@ -1,0 +1,29 @@
+{
+  "run_id": "run_014",
+  "source": "user_confirmation",
+  "status": "confirmed",
+  "dimensions": [
+    {
+      "target": "requirements.outer_size_mm",
+      "label": "Outer size",
+      "value": [
+        85.0,
+        55.0,
+        28.0
+      ],
+      "unit": "mm",
+      "value_type": "number_array",
+      "source_reference": "ref_001",
+      "reason": "Confirmed updated dimensions from reference.",
+      "id": "dim_001",
+      "applied": true,
+      "old_value": [
+        80.0,
+        50.0,
+        25.0
+      ]
+    }
+  ],
+  "warnings": [],
+  "errors": []
+}

@@ -1,0 +1,9 @@
+{
+  "run_id": "run_014",
+  "suggestion_mode": "rule_based",
+  "status": "ready",
+  "summary": "Generated safe design spec suggestions from reference analysis.",
+  "suggestions": [],
+  "warnings": [],
+  "errors": []
+}

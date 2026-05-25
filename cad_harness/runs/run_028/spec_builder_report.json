@@ -1,0 +1,14 @@
+{
+  "run_id": "run_028",
+  "mode": "rule_based",
+  "provider": null,
+  "fallback_used": false,
+  "fallback_reason": null,
+  "validation_status": "valid",
+  "warnings": [],
+  "errors": [],
+  "assumptions": [],
+  "uncertainties": [],
+  "prompt_excerpt": "Create an enclosure. Outer size 50 x 30 x 20 mm. Wall thickness 2 mm.",
+  "created_at": "2026-05-25T10:24:59.761491+00:00"
+}

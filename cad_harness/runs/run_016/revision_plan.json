@@ -1,0 +1,17 @@
+{
+  "source_run_id": "run_015",
+  "revision_mode": "rule_based",
+  "summary": "Prepared rule-based design_spec revision.",
+  "changes": [
+    {
+      "target": "requirements.wall_thickness_mm",
+      "operation": "set",
+      "old_value": 2.0,
+      "new_value": 3.0,
+      "reason": "User requested thicker wall."
+    }
+  ],
+  "user_instruction": "Make the wall thicker",
+  "status": "applied",
+  "errors": []
+}
