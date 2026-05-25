@@ -16,6 +16,7 @@ from reference_manager import (
     design_spec_reference_summary,
     read_references,
 )
+from run_annotations import annotation_search_text, read_annotations
 from project_manager import ProjectManager
 from renderer import RENDER_FILENAMES, render_run
 from reviewer import generate_review, read_review
@@ -132,6 +133,11 @@ def _available_export_files(run_dir: Path) -> dict[str, bool | str | None]:
         key = filename.replace(".", "_")
         files[key] = (exports_dir / filename).exists()
     return files
+
+
+def _available_file_names(run_dir: Path) -> dict[str, bool]:
+    exports_dir = run_dir / "exports"
+    return {filename: (exports_dir / filename).exists() for filename in sorted(EXPORT_FILENAMES)}
 
 
 def create_run(
@@ -311,7 +317,8 @@ def create_run_from_spec(
     }
 
 
-def list_runs() -> list[dict[str, Any]]:
+def list_runs(filters: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    filters = filters or {}
     ensure_storage()
     runs: list[dict[str, Any]] = []
     for path in sorted(RUNS_ROOT.iterdir(), reverse=True):
@@ -367,36 +374,43 @@ def list_runs() -> list[dict[str, Any]]:
         applied_readiness_fixes = read_applied_readiness_fixes(path)
         manual_override_plan = read_manual_override_plan(path)
         spec_builder_report = _read_json_or_none(path / "spec_builder_report.json")
-        runs.append(
-            {
-                "run_id": path.name,
-                "status": status,
-                "created_at": created_at,
-                "prompt": prompt,
-                "part_type": part_type,
-                "selected_template": selected_template,
-                "renders": renders,
-                "review_status": review_status,
-                "creation_mode": creation_mode,
-                "created_from": created_from,
-                "has_references": bool(references),
-                "reference_count": len(references),
-                "first_reference_thumb": first_reference_thumb,
-                "has_reference_analysis": analysis_exists,
-                "has_confirmed_dimensions": confirmed_exists,
-                "has_spec_suggestions": spec_suggestions_exists,
-                "has_applied_spec_suggestions": applied_spec_suggestions_exists,
-                "comparison_count": comparison_count,
-                "project_ids": project_ids,
-                "manufacturing_readiness_status": readiness.get("status") if readiness else None,
-                "manufacturing_readiness_score": readiness.get("score") if readiness else None,
-                "has_readiness_fix_suggestions": readiness_fix_suggestions is not None,
-                "has_applied_readiness_fixes": applied_readiness_fixes is not None,
-                "has_manual_override_plan": manual_override_plan is not None,
-                "spec_builder_mode": spec_builder_report.get("mode") if spec_builder_report else None,
-                "spec_builder_fallback_used": spec_builder_report.get("fallback_used") if spec_builder_report else None,
-            }
-        )
+        annotations = read_annotations(path, path.name)
+        run = {
+            "run_id": path.name,
+            "status": status,
+            "created_at": created_at,
+            "prompt": prompt,
+            "part_type": part_type,
+            "selected_template": selected_template,
+            "renders": renders,
+            "review_status": review_status,
+            "creation_mode": creation_mode,
+            "created_from": created_from,
+            "has_references": bool(references),
+            "reference_count": len(references),
+            "first_reference_thumb": first_reference_thumb,
+            "has_reference_analysis": analysis_exists,
+            "has_confirmed_dimensions": confirmed_exists,
+            "has_spec_suggestions": spec_suggestions_exists,
+            "has_applied_spec_suggestions": applied_spec_suggestions_exists,
+            "comparison_count": comparison_count,
+            "project_ids": project_ids,
+            "manufacturing_readiness_status": readiness.get("status") if readiness else None,
+            "manufacturing_readiness_score": readiness.get("score") if readiness else None,
+            "has_readiness_fix_suggestions": readiness_fix_suggestions is not None,
+            "has_applied_readiness_fixes": applied_readiness_fixes is not None,
+            "has_manual_override_plan": manual_override_plan is not None,
+            "spec_builder_mode": spec_builder_report.get("mode") if spec_builder_report else None,
+            "spec_builder_fallback_used": spec_builder_report.get("fallback_used") if spec_builder_report else None,
+            "annotations": annotations,
+            "display_name": annotations.get("display_name", ""),
+            "tags": annotations.get("tags", []),
+            "favorite": annotations.get("favorite", False),
+            "archived": annotations.get("archived", False),
+            "candidate_status": annotations.get("candidate_status", "none"),
+        }
+        if _run_matches_filters(run, filters):
+            runs.append(run)
     return runs
 
 
@@ -411,8 +425,16 @@ def read_run(run_id: str) -> dict[str, Any]:
     prompt_path = run_dir / "prompt.txt"
     result["prompt"] = prompt_path.read_text(encoding="utf-8") if prompt_path.exists() else None
     result["files"] = _available_export_files(run_dir)
+    result["available_files"] = _available_file_names(run_dir)
     result["renders"] = _available_renders(run_dir)
     result["model_py_path"] = result["files"]["model_py_path"]
+    annotations = read_annotations(run_dir, run_id)
+    result["annotations"] = annotations
+    result["display_name"] = annotations.get("display_name", "")
+    result["tags"] = annotations.get("tags", [])
+    result["favorite"] = annotations.get("favorite", False)
+    result["archived"] = annotations.get("archived", False)
+    result["candidate_status"] = annotations.get("candidate_status", "none")
     report = result.get("validation_report") or {}
     result["parts"] = report.get("parts", [])
     result["review_report"] = read_review(run_dir)
@@ -474,6 +496,57 @@ def read_run(run_id: str) -> dict[str, Any]:
     result["spec_builder_mode"] = spec_builder_report.get("mode") if spec_builder_report else None
     result["spec_builder_fallback_used"] = spec_builder_report.get("fallback_used") if spec_builder_report else None
     return result
+
+
+def _run_matches_filters(run: dict[str, Any], filters: dict[str, Any]) -> bool:
+    include_archived = _bool_filter(filters.get("archived"))
+    if include_archived is not True and run.get("archived"):
+        return False
+    if _bool_filter(filters.get("favorite")) is True and not run.get("favorite"):
+        return False
+    for filter_key, run_key in [
+        ("tag", "tags"),
+        ("part_type", "part_type"),
+        ("template", "selected_template"),
+        ("validation_status", "status"),
+        ("review_status", "review_status"),
+        ("readiness_status", "manufacturing_readiness_status"),
+        ("creation_mode", "creation_mode"),
+        ("candidate_status", "candidate_status"),
+        ("project_id", "project_ids"),
+    ]:
+        expected = filters.get(filter_key)
+        if expected in {None, ""}:
+            continue
+        expected = str(expected).lower()
+        value = run.get(run_key)
+        if isinstance(value, list):
+            if expected not in {str(item).lower() for item in value}:
+                return False
+        elif str(value or "").lower() != expected:
+            return False
+    query = str(filters.get("q") or "").strip().lower()
+    if query:
+        haystack = " ".join(
+            [
+                str(run.get("run_id") or ""),
+                str(run.get("prompt") or ""),
+                str(run.get("part_type") or ""),
+                str(run.get("selected_template") or ""),
+                annotation_search_text(run.get("annotations") or {}),
+            ]
+        ).lower()
+        if query not in haystack:
+            return False
+    return True
+
+
+def _bool_filter(value: Any) -> bool | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        return value
+    return str(value).lower() in {"1", "true", "yes", "on"}
 
 
 def _write_spec_builder_report(run_dir: Path, run_id: str, artifacts: dict[str, Any]) -> None:

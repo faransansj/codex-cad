@@ -8,6 +8,7 @@ from typing import Any
 
 from manufacturing_readiness import ManufacturingReadinessChecker, read_readiness_report
 from readiness_resolver import read_applied_readiness_fixes, read_readiness_fix_suggestions
+from run_annotations import read_annotations
 from spec_editor import read_manual_override_plan
 
 
@@ -40,6 +41,7 @@ REPORT_FILENAMES = [
     "spec_suggestions.json",
     "applied_spec_suggestions.json",
     "manual_override_plan.json",
+    "run_annotations.json",
 ]
 
 
@@ -274,6 +276,11 @@ class ProjectManager:
             for filename in REPORT_FILENAMES:
                 name = "comparison_report.json" if filename == "latest_comparison_report.json" else filename
                 copy_file(run_dir / filename, name)
+            if "run_annotations.json" not in included:
+                annotation_path = export_dir / "run_annotations.json"
+                annotation_path.write_text(json.dumps(read_annotations(run_dir, run_id), indent=2), encoding="utf-8")
+                included.append("run_annotations.json")
+                missing = [item for item in missing if item != "run_annotations.json"]
         else:
             for filename in ["design_spec.json", "manufacturing_config.json", "validation_report.json"]:
                 copy_file(run_dir / filename, filename, optional=False)
@@ -297,6 +304,7 @@ class ProjectManager:
             copy_file(run_dir / "references.json", "references.json")
 
         summary = run_summary(run_id)
+        annotations = read_annotations(run_dir, run_id)
         manifest = {
             "project_id": project_id,
             "project_name": project.get("name"),
@@ -310,6 +318,7 @@ class ProjectManager:
                 "part_type": summary.get("part_type"),
                 "validation_status": summary.get("status"),
                 "review_status": summary.get("review_status"),
+                "annotations": annotations,
                 "selected_template": summary.get("selected_template"),
                 "manufacturing_readiness": {
                     "status": readiness.get("status"),
@@ -473,6 +482,7 @@ def run_summary(run_id: str) -> dict[str, Any]:
     readiness_fix_suggestions = read_readiness_fix_suggestions(run_dir)
     applied_readiness_fixes = read_applied_readiness_fixes(run_dir)
     manual_override_plan = read_manual_override_plan(run_dir)
+    annotations = read_annotations(run_dir, run_id)
     return {
         "run_id": run_id,
         "status": validation.get("status", "unknown"),
@@ -492,6 +502,12 @@ def run_summary(run_id: str) -> dict[str, Any]:
         "has_readiness_fix_suggestions": readiness_fix_suggestions is not None,
         "has_applied_readiness_fixes": applied_readiness_fixes is not None,
         "has_manual_override_plan": manual_override_plan is not None,
+        "annotations": annotations,
+        "display_name": annotations.get("display_name", ""),
+        "tags": annotations.get("tags", []),
+        "favorite": annotations.get("favorite", False),
+        "archived": annotations.get("archived", False),
+        "candidate_status": annotations.get("candidate_status", "none"),
     }
 
 

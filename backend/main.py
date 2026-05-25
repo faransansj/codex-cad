@@ -30,6 +30,7 @@ from reference_manager import (
 from renderer import RENDER_FILENAMES
 from reviser import plan_revision, read_revision_plan
 from reviewer import generate_review, read_review
+from run_annotations import read_annotations, write_annotations
 from run_comparator import RunComparator, list_comparison_reports, read_comparison_report
 from spec_editor import DesignSpecEditor, SpecEditorError, write_manual_override_plan
 from spec_builder import SpecBuilderError, preview_design_spec
@@ -40,6 +41,7 @@ from spec_suggester import (
     read_spec_suggestions,
     write_applied_spec_suggestions,
 )
+from setup_manager import SetupManager
 
 from cad_runner import (
     EXPORT_FILENAMES,
@@ -70,12 +72,18 @@ from schemas import (
     ReviseRequest,
     ReviseResponse,
     ReviewRequest,
+    RunAnnotationsPatch,
     RunSummary,
     ProjectRunsRequest,
     ProjectReadinessRequest,
     ResolveReadinessRequest,
     RunReadinessRequest,
     SelectProjectRunRequest,
+    SetupManufacturingProfileRequest,
+    SetupPreferencesRequest,
+    SetupResetRequest,
+    SetupSampleRunRequest,
+    SetupUpdateRequest,
     SpecPreviewRequest,
     SuggestSpecUpdatesRequest,
     UpdateProjectRequest,
@@ -123,6 +131,60 @@ def get_doctor_report() -> dict:
     if not doctor.report_path.exists():
         raise HTTPException(status_code=404, detail="Doctor report not found.")
     return doctor.read_saved_report()
+
+
+@app.get("/api/setup/status")
+def get_setup_status() -> dict:
+    return SetupManager().read_status()
+
+
+@app.post("/api/setup/update")
+def post_setup_update(request: SetupUpdateRequest) -> dict:
+    try:
+        return SetupManager().update_status(request.model_dump(exclude_unset=True, exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/setup/run-doctor")
+def post_setup_run_doctor() -> dict:
+    return SetupManager().run_doctor()
+
+
+@app.post("/api/setup/save-manufacturing-profile")
+def post_setup_save_manufacturing_profile(request: SetupManufacturingProfileRequest) -> dict:
+    try:
+        return SetupManager().save_manufacturing_profile(request.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/setup/save-preferences")
+def post_setup_save_preferences(request: SetupPreferencesRequest) -> dict:
+    try:
+        return SetupManager().save_preferences(request.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/setup/create-sample-run")
+def post_setup_create_sample_run(request: SetupSampleRunRequest) -> dict:
+    try:
+        result = SetupManager().create_sample_run(request.create_project, request.sample_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return result
+
+
+@app.post("/api/setup/complete")
+def post_setup_complete() -> dict:
+    return SetupManager().complete_setup()
+
+
+@app.post("/api/setup/reset")
+def post_setup_reset(request: SetupResetRequest | None = None) -> dict:
+    payload = request or SetupResetRequest()
+    return SetupManager().reset_setup(reset_app_settings=payload.reset_app_settings)
 
 
 @app.post("/api/config", response_model=ManufacturingConfig)
@@ -253,14 +315,101 @@ async def post_generate_with_references(
 
 
 @app.get("/api/runs", response_model=list[RunSummary])
-def get_runs() -> list[dict]:
-    return list_runs()
+def get_runs(
+    q: str | None = None,
+    tag: str | None = None,
+    part_type: str | None = None,
+    template: str | None = None,
+    validation_status: str | None = None,
+    review_status: str | None = None,
+    readiness_status: str | None = None,
+    creation_mode: str | None = None,
+    project_id: str | None = None,
+    favorite: bool | None = None,
+    archived: bool | None = None,
+    candidate_status: str | None = None,
+) -> list[dict]:
+    return list_runs(
+        {
+            "q": q,
+            "tag": tag,
+            "part_type": part_type,
+            "template": template,
+            "validation_status": validation_status,
+            "review_status": review_status,
+            "readiness_status": readiness_status,
+            "creation_mode": creation_mode,
+            "project_id": project_id,
+            "favorite": favorite,
+            "archived": archived,
+            "candidate_status": candidate_status,
+        }
+    )
+
+
+@app.get("/api/runs/tags")
+def get_run_tags() -> dict:
+    counts: dict[str, int] = {}
+    for run in list_runs({"archived": True}):
+        for tag in run.get("tags", []):
+            counts[tag] = counts.get(tag, 0) + 1
+    return {"tags": [{"tag": tag, "count": count} for tag, count in sorted(counts.items())]}
 
 
 @app.get("/api/runs/{run_id}")
 def get_run(run_id: str) -> dict:
     try:
         return read_run(run_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Run not found.") from exc
+
+
+@app.get("/api/runs/{run_id}/annotations")
+def get_run_annotations(run_id: str) -> dict:
+    try:
+        run_dir = get_run_dir(run_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not run_dir.exists():
+        raise HTTPException(status_code=404, detail="Run not found.")
+    return read_annotations(run_dir, run_id)
+
+
+@app.patch("/api/runs/{run_id}/annotations")
+def patch_run_annotations(run_id: str, request: RunAnnotationsPatch) -> dict:
+    try:
+        run_dir = get_run_dir(run_id)
+        if not run_dir.exists():
+            raise FileNotFoundError(run_id)
+        return write_annotations(run_dir, request.model_dump(exclude_unset=True), run_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Run not found.") from exc
+
+
+@app.post("/api/runs/{run_id}/archive")
+def archive_run(run_id: str) -> dict:
+    try:
+        run_dir = get_run_dir(run_id)
+        if not run_dir.exists():
+            raise FileNotFoundError(run_id)
+        return write_annotations(run_dir, {"archived": True}, run_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Run not found.") from exc
+
+
+@app.post("/api/runs/{run_id}/unarchive")
+def unarchive_run(run_id: str) -> dict:
+    try:
+        run_dir = get_run_dir(run_id)
+        if not run_dir.exists():
+            raise FileNotFoundError(run_id)
+        return write_annotations(run_dir, {"archived": False}, run_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except FileNotFoundError as exc:

@@ -5,9 +5,10 @@ import ManufacturingReadinessPanel from "../../../components/ManufacturingReadin
 import ReadinessResolverPanel from "../../../components/ReadinessResolverPanel";
 import ReferenceAnalysisPanel from "../../../components/ReferenceAnalysisPanel";
 import ReviewPanel from "../../../components/ReviewPanel";
+import RunAnnotationsPanel from "../../../components/RunAnnotationsPanel";
 import RevisionPanel from "../../../components/RevisionPanel";
 import SpecSuggestionsPanel from "../../../components/SpecSuggestionsPanel";
-import StlViewer from "../../../components/StlViewer";
+import StlViewer from "../../../components/StlViewerClient";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 
@@ -36,6 +37,85 @@ interface ReferenceEntry {
   source?: string;
 }
 
+type ViewerPart = {
+  id: string;
+  label: string;
+  stlUrl: string;
+  stepUrl?: string;
+  kind: "full" | "part";
+  color?: string;
+};
+
+function fileUrl(runId: string, filename: string) {
+  return `${API_BASE}/api/runs/${runId}/files/${filename}`;
+}
+
+function exportFilename(path?: string | null) {
+  if (!path) return null;
+  const segments = path.split("/");
+  return segments[segments.length - 1] || null;
+}
+
+function hasExport(run: any, filename: string) {
+  const availableFiles = run.available_files ?? {};
+  if (typeof availableFiles[filename] === "boolean") return availableFiles[filename];
+  const key = filename.replace(".", "_");
+  return Boolean(run.files?.[key]);
+}
+
+function buildViewerParts(run: any, runId: string): ViewerPart[] {
+  const rawParts: any[] = Array.isArray(run.parts) ? run.parts : [];
+  const fromReport: ViewerPart[] = rawParts
+    .map((part): ViewerPart | null => {
+      const id = part.name;
+      const stl = exportFilename(part.stl);
+      if (!id || !stl || !hasExport(run, stl)) return null;
+      const step = exportFilename(part.step);
+      return {
+        id,
+        label: id === "full_model" ? "Full Model" : id === "base" ? "Base" : id === "lid" ? "Lid" : id,
+        stlUrl: fileUrl(runId, stl),
+        stepUrl: step && hasExport(run, step) ? fileUrl(runId, step) : undefined,
+        kind: id === "full_model" ? "full" : "part",
+        color: id === "base" ? "#9bb7ff" : id === "lid" ? "#a7f3d0" : "#c7d2fe",
+      };
+    })
+    .filter((part: ViewerPart | null): part is ViewerPart => Boolean(part));
+
+  const byId = new Map<string, ViewerPart>(fromReport.map((part) => [part.id, part]));
+  for (const id of ["full_model", "base", "lid"]) {
+    const stl = `${id}.stl`;
+    if (!byId.has(id) && hasExport(run, stl)) {
+      byId.set(id, {
+        id,
+        label: id === "full_model" ? "Full Model" : id === "base" ? "Base" : "Lid",
+        stlUrl: fileUrl(runId, stl),
+        stepUrl: hasExport(run, `${id}.step`) ? fileUrl(runId, `${id}.step`) : undefined,
+        kind: id === "full_model" ? "full" : "part",
+        color: id === "base" ? "#9bb7ff" : id === "lid" ? "#a7f3d0" : "#c7d2fe",
+      });
+    }
+  }
+
+  if (byId.size === 0 && hasExport(run, "model.stl")) {
+    byId.set("model", {
+      id: "model",
+      label: "Full Model",
+      stlUrl: fileUrl(runId, "model.stl"),
+      stepUrl: hasExport(run, "model.step") ? fileUrl(runId, "model.step") : undefined,
+      kind: "full",
+      color: "#c7d2fe",
+    });
+  }
+
+  const order = ["full_model", "model", "base", "lid"];
+  return [...byId.values()].sort((a, b) => {
+    const aIndex = order.indexOf(a.id);
+    const bIndex = order.indexOf(b.id);
+    return (aIndex === -1 ? order.length : aIndex) - (bIndex === -1 ? order.length : bIndex);
+  });
+}
+
 function storedFilename(ref: ReferenceEntry): string | null {
   const path = ref.stored_path ?? "";
   if (!path) return null;
@@ -46,9 +126,7 @@ function storedFilename(ref: ReferenceEntry): string | null {
 export default async function RunDetailPage({ params }: { params: Promise<{ runId: string }> }) {
   const { runId } = await params;
   const run = await getRun(runId);
-  const stlUrl = `${API_BASE}/api/runs/${runId}/files/model.stl`;
-  const stepUrl = `${API_BASE}/api/runs/${runId}/files/model.step`;
-  const modelUrl = `${API_BASE}/api/runs/${runId}/files/model.py`;
+  const modelUrl = fileUrl(runId, "model.py");
 
   if (!run) {
     return (
@@ -62,14 +140,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
   const generatedCode = run.files?.model_py ? await getGeneratedCode(runId) : "";
   const readinessProjectId = run.project_ids?.[0] ?? null;
   const renderEntries = Object.entries(run.renders ?? {});
-  const parts = (run.parts ?? []).map((part: any) => ({
-    name: part.name,
-    url: `${API_BASE}/api/runs/${runId}/files/${part.stl.replace("exports/", "")}`,
-    color: part.name === "base" ? "#9bb7ff" : part.name === "lid" ? "#a7f3d0" : "#c7d2fe",
-    stl: part.stl,
-    step: part.step,
-  }));
-  const viewerParts = parts.length > 0 ? parts : undefined;
+  const viewerParts = buildViewerParts(run, runId);
 
   return (
     <main className="stack">
@@ -114,30 +185,32 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
         </div>
       </section>
 
+      <RunAnnotationsPanel runId={runId} initialAnnotations={run.annotations ?? {}} />
+
       <section className="panel stack">
         <h2>Viewer</h2>
-        {run.files?.stl ? <StlViewer url={stlUrl} parts={viewerParts} /> : <p>No STL was exported for this run.</p>}
+        {viewerParts.length > 0 ? <StlViewer parts={viewerParts} /> : <p>No STL file is available for this run.</p>}
         <div className="nav">
-          {run.files?.stl && <a className="button" href={stlUrl}>Download STL</a>}
-          {run.files?.step && <a className="button" href={stepUrl}>Download STEP</a>}
           {run.files?.model_py && <a className="button" href={modelUrl}>Download model.py</a>}
         </div>
       </section>
 
-      {parts.length > 0 && (
+      {viewerParts.length > 0 && (
         <section className="panel stack">
-          <h2>Parts</h2>
+          <h2>Available CAD Files</h2>
           <div className="part-grid">
-            {parts.map((part: any) => (
-              <div key={part.name} className="part-row">
-                <strong>{part.name}</strong>
+            {viewerParts.map((part) => (
+              <div key={part.id} className="part-row">
+                <strong>{part.label}</strong>
                 <div className="nav">
-                  <a className="button secondary-button" href={`${API_BASE}/api/runs/${runId}/files/${part.stl.replace("exports/", "")}`}>
+                  <a className="button secondary-button" href={part.stlUrl}>
                     STL
                   </a>
-                  <a className="button secondary-button" href={`${API_BASE}/api/runs/${runId}/files/${part.step.replace("exports/", "")}`}>
-                    STEP
-                  </a>
+                  {part.stepUrl && (
+                    <a className="button secondary-button" href={part.stepUrl}>
+                      STEP
+                    </a>
+                  )}
                 </div>
               </div>
             ))}
@@ -145,7 +218,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
         </section>
       )}
 
-      <section className="panel stack">
+      <section id="render-previews" className="panel stack">
         <h2>Render Previews</h2>
         {renderEntries.length > 0 ? (
           <div className="render-grid">

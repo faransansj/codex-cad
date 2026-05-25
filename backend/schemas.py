@@ -138,6 +138,21 @@ class RunSummary(BaseModel):
     has_manual_override_plan: bool = False
     spec_builder_mode: str | None = None
     spec_builder_fallback_used: bool | None = None
+    annotations: dict = Field(default_factory=dict)
+    display_name: str = ""
+    tags: list[str] = Field(default_factory=list)
+    favorite: bool = False
+    archived: bool = False
+    candidate_status: str = "none"
+
+
+class RunAnnotationsPatch(BaseModel):
+    display_name: str | None = None
+    tags: list[str] | None = None
+    notes: str | None = None
+    favorite: bool | None = None
+    archived: bool | None = None
+    candidate_status: str | None = None
 
 
 class ReviewRequest(BaseModel):
@@ -280,3 +295,40 @@ ReferenceAnalysisMode = Literal["rule_based", "llm_vision"]
 class AnalyzeReferencesRequest(BaseModel):
     mode: ReferenceAnalysisMode = "rule_based"
     apply_hints: bool = True
+
+
+class SetupUpdateRequest(BaseModel):
+    current_step: str | None = None
+    completed_steps: list[str] | None = None
+    skipped_steps: list[str] | None = None
+    preferences: dict[str, Any] | None = None
+    manufacturing_profile: dict[str, Any] | None = None
+    llm: dict[str, Any] | None = None
+
+
+class SetupManufacturingProfileRequest(BaseModel):
+    profile_name: str = "Default FDM"
+    printer_type: str = "FDM"
+    material: str = "PLA"
+    min_wall_thickness_mm: float = 1.2
+    default_clearance_mm: float = 0.3
+    build_volume_mm: list[float] = Field(default_factory=lambda: [256.0, 256.0, 256.0], min_length=3, max_length=3)
+    nozzle_diameter_mm: float = 0.4
+
+
+class SetupPreferencesRequest(BaseModel):
+    default_spec_builder_mode: SpecBuilderMode = "rule_based"
+    default_review_mode: ReviewMode = "rule_based"
+    default_auto_review: bool = True
+    default_auto_readiness_check: bool = True
+    default_auto_compare: bool = True
+    default_project_export_include_sources: bool = True
+
+
+class SetupSampleRunRequest(BaseModel):
+    create_project: bool = True
+    sample_type: str = "electronics_enclosure"
+
+
+class SetupResetRequest(BaseModel):
+    reset_app_settings: bool = False

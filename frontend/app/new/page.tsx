@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 
@@ -93,6 +93,23 @@ export default function NewModelPage() {
   const [references, setReferences] = useState<ReferenceItem[]>([]);
   const [analyzeReferences, setAnalyzeReferences] = useState(false);
   const [referenceAnalysisMode, setReferenceAnalysisMode] = useState<"rule_based" | "llm_vision">("rule_based");
+
+  useEffect(() => {
+    async function loadDefaults() {
+      try {
+        const response = await fetch(`${API_BASE}/api/setup/status`);
+        if (!response.ok) return;
+        const setup = await response.json();
+        const defaults = setup?.preferences ?? {};
+        if (defaults.default_spec_builder_mode) setSpecBuilderMode(defaults.default_spec_builder_mode);
+        if (defaults.default_review_mode) setReviewMode(defaults.default_review_mode);
+        if (typeof defaults.default_auto_review === "boolean") setAutoReview(defaults.default_auto_review);
+      } catch {
+        // Defaults are optional; generation still works without setup_status.json.
+      }
+    }
+    loadDefaults();
+  }, []);
 
   function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
     const fileList = event.target.files;

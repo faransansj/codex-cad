@@ -77,6 +77,22 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ projec
     loadAll();
   }
 
+  async function updateCandidateStatus(run: any, candidateStatus: string) {
+    const response = await fetch(`${API_BASE}/api/runs/${run.run_id}/annotations`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ candidate_status: candidateStatus }),
+    });
+    setStatus(
+      response.ok
+        ? candidateStatus === "final"
+          ? "Marked final. You can also set this as the selected project run."
+          : "Candidate status updated."
+        : (await response.json()).detail ?? "Candidate update failed.",
+    );
+    loadAll();
+  }
+
   async function generateExport() {
     const response = await fetch(`${API_BASE}/api/projects/${projectId}/export`, {
       method: "POST",
@@ -131,16 +147,37 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ projec
           {(project.runs ?? []).map((run: any) => (
             <div key={run.run_id} className="part-row">
               <div>
-                <Link href={`/runs/${run.run_id}`}><strong>{run.run_id}</strong></Link>
+                <Link href={`/runs/${run.run_id}`}><strong>{run.display_name || run.run_id}</strong></Link>
                 <div className="meta-line">
+                  {run.display_name && <span>{run.run_id}</span>}
+                  {run.favorite && <span>favorite</span>}
+                  {run.archived && <span>archived</span>}
+                  <span>candidate: {run.candidate_status ?? "none"}</span>
                   <span>{run.creation_mode ?? "unknown"}</span>
                   <span>validation: {run.status}</span>
                   <span>review: {run.review_status}</span>
                   {run.creation_mode === "manual_spec_edit" && <span>manual edit</span>}
                   <Link href={`/runs/${run.run_id}#design-spec-editor`}>Edit Parameters</Link>
                 </div>
+                {run.tags?.length > 0 && (
+                  <div className="tag-row">
+                    {run.tags.map((tag: string) => <span className="tag-chip" key={tag}>{tag}</span>)}
+                  </div>
+                )}
               </div>
-              <button className="secondary-button" type="button" onClick={() => removeRun(run.run_id)}>Remove</button>
+              <div className="nav">
+                <select
+                  value={run.candidate_status ?? "none"}
+                  onChange={(event) => updateCandidateStatus(run, event.target.value)}
+                  aria-label={`Candidate status for ${run.run_id}`}
+                >
+                  <option value="none">none</option>
+                  <option value="candidate">candidate</option>
+                  <option value="rejected">rejected</option>
+                  <option value="final">final</option>
+                </select>
+                <button className="secondary-button" type="button" onClick={() => removeRun(run.run_id)}>Remove</button>
+              </div>
             </div>
           ))}
         </div>

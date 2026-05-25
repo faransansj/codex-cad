@@ -23,6 +23,7 @@ Local web-based AI CAD harness MVP using FastAPI, Next.js, and build123d.
 - Project workspace workflow: groups existing runs into local JSON projects, computes lineage, selects a final candidate, and exports a clean ZIP package.
 - Manufacturing readiness workflow: runs a final deterministic checklist, writes `manufacturing_readiness_report.json`, and includes it in export packages.
 - Environment Doctor workflow: checks local Python, CAD, renderer, storage, LLM, and frontend readiness before generation fails.
+- First-run setup wizard: `/setup` guides local readiness checks, manufacturing defaults, optional LLM metadata, app defaults, and sample run creation.
 - Basic Next.js GUI with config, prompt generation, run detail, downloads, render previews, generated code display, and STL viewer.
 - STL viewer controls for transparency, opacity, section clipping by X/Y/Z axis, section position, camera reset, part selection, and exploded base/lid inspection.
 
@@ -50,6 +51,47 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
+
+## First-run setup wizard
+
+After installing dependencies and starting the backend/frontend, open:
+
+```text
+http://localhost:3000/setup
+```
+
+The setup wizard is optional. It does not install dependencies, does not make network calls, and does not store secrets. Advanced users can skip it; incomplete setup does not block the rest of the app.
+
+The wizard helps you:
+
+- Run Environment Doctor and review missing dependency hints.
+- Save a manufacturing profile, including printer type, material, build volume, nozzle diameter, wall thickness, and clearance.
+- Choose default spec builder and review modes.
+- Save optional LLM provider metadata. API keys and secrets must be configured through environment variables or other existing secure mechanisms.
+- Create an optional sample ESP32 electronics enclosure run and sample project.
+- Mark local setup complete.
+
+Setup writes local JSON files under `cad_harness/`:
+
+```text
+cad_harness/setup_status.json
+cad_harness/app_settings.json
+```
+
+`setup_status.json` stores wizard progress, preferences, manufacturing profile, non-secret LLM metadata, doctor summary, and the optional sample run reference. `app_settings.json` stores default app behavior such as `default_spec_builder_mode`, `default_review_mode`, and auto-review/readiness/compare defaults.
+
+Recommended first run:
+
+```bash
+cd cad-web-harness
+python backend/run_doctor.py
+cd backend
+uvicorn main:app --reload --port 8000
+cd ../frontend
+npm run dev
+```
+
+Then open `/setup`, run Doctor, save the manufacturing profile, save defaults, optionally create the sample run, and finish setup.
 
 ## Docker Compose
 
@@ -88,13 +130,26 @@ Create an L bracket. Base is 50 x 30 x 4 mm. Vertical plate is 50 x 40 x 4 mm. A
 - `GET /api/doctor`
 - `POST /api/doctor`
 - `GET /api/doctor/report`
+- `GET /api/setup/status`
+- `POST /api/setup/update`
+- `POST /api/setup/run-doctor`
+- `POST /api/setup/save-manufacturing-profile`
+- `POST /api/setup/save-preferences`
+- `POST /api/setup/create-sample-run`
+- `POST /api/setup/complete`
+- `POST /api/setup/reset`
 - `GET /api/config`
 - `POST /api/config`
 - `POST /api/spec/preview`
 - `POST /api/generate`
 - `POST /api/generate-with-references`
 - `GET /api/runs`
+- `GET /api/runs/tags`
 - `GET /api/runs/{run_id}`
+- `GET /api/runs/{run_id}/annotations`
+- `PATCH /api/runs/{run_id}/annotations`
+- `POST /api/runs/{run_id}/archive`
+- `POST /api/runs/{run_id}/unarchive`
 - `GET /api/runs/{run_id}/references`
 - `GET /api/runs/{run_id}/references/{filename}`
 - `POST /api/runs/{run_id}/analyze-references`
@@ -227,6 +282,21 @@ exports/
 ```
 
 `model.step` and `model.stl` are compatibility copies of the full model. The run detail page can load full model, base only, lid only, or base + lid. When base + lid is selected, the STL viewer exposes an exploded-view toggle and distance slider.
+
+## STL viewer
+
+The interactive STL viewer is a browser-only Next.js client island. Server components import `frontend/components/StlViewerClient.tsx`, which dynamically loads `StlViewer.tsx` with `ssr: false`; do not import `StlViewer.tsx` directly from a server component because it imports `@react-three/fiber`, `@react-three/drei`, `three`, and `STLLoader`.
+
+The viewer supports old runs with only `model.stl`, multi-part enclosure runs with `full_model`, `base`, and `lid`, and partial multi-part runs where only some STL files exist. If no STL is available, the Run Detail page shows a clean fallback and still displays validation errors, generated code, downloads, and render previews when those artifacts exist.
+
+WebGL is required for the interactive 3D view. If WebGL is unavailable or the viewer fails to load in the browser, use the generated PNG render previews or download the STL/STEP files from the Run Detail page.
+
+Troubleshooting:
+
+- Viewer does not load: confirm the Run Detail page imports `StlViewerClient`, not `StlViewer`, then restart the Next.js dev server.
+- WebGL unavailable: try a browser/session with hardware acceleration and WebGL enabled, or use PNG renders and STL/STEP downloads.
+- STL missing: inspect `validation_report.json`, `generated_files`, and the Run Detail `available_files` flags; failed CAD runs may still have `model.py` and validation errors.
+- Next.js server component import issue: keep all Three.js, React Three Fiber, Drei, and STLLoader imports inside client-only components.
 
 ## Render previews
 
@@ -747,6 +817,38 @@ Typical workflow:
 3. Compare the new run with its parent.
 4. Review design, geometry, validation, review, and render diffs.
 5. Decide whether to continue iterating.
+
+## Run annotations, search, and archive
+
+Runs can be labeled without changing CAD inputs or generated artifacts. UI-only metadata is stored per run:
+
+```text
+cad_harness/runs/{run_id}/run_annotations.json
+```
+
+Example:
+
+```json
+{
+  "run_id": "run_025",
+  "display_name": "Thicker wall ESP32 enclosure",
+  "tags": ["esp32", "usb-c", "candidate"],
+  "notes": "Wall thickness increased after readiness warning.",
+  "favorite": true,
+  "archived": false,
+  "candidate_status": "candidate",
+  "created_at": "2026-05-26T00:00:00+00:00",
+  "updated_at": "2026-05-26T00:00:00+00:00"
+}
+```
+
+`candidate_status` is one of `none`, `candidate`, `rejected`, or `final`. Tags are normalized to lowercase, deduplicated, and limited to 20 tags. Notes are limited to 5000 characters, and display names are limited to 120 characters.
+
+The dashboard supports search and filters for tag, validation status, readiness status, creation mode, favorite runs, archived runs, and candidate status. Archived runs are not deleted; they are hidden from the default dashboard and `/api/runs` response until `archived=true` is requested. Search text matches run ID, display name, notes, prompt, part type, selected template, and tags.
+
+Run detail pages include an annotation panel for display name, tags, notes, favorite, archive, and candidate status. Project run lists show annotations and allow quick candidate-status changes. Marking a run `final` does not automatically change a project's `selected_run_id`; set the selected project run explicitly when ready.
+
+Project export packages include `run_annotations.json` when it exists, and the export manifest records the selected run's annotations in its summary.
 
 ## Project workspaces
 
