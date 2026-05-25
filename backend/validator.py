@@ -89,6 +89,9 @@ def validate_run(
 
     if execution["returncode"] != 0 and not execution_skipped:
         errors.append("Generated model.py failed to execute.")
+        stderr = str(execution.get("stderr") or "")
+        if "ModuleNotFoundError" in stderr and "build123d" in stderr:
+            errors.append("build123d is missing. Run /api/doctor or install CAD dependencies.")
     if not execution_skipped:
         if not step_info["exists"]:
             errors.append("STEP export was not created.")

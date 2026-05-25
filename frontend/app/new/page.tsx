@@ -209,6 +209,7 @@ export default function NewModelPage() {
         <nav className="nav">
           <Link href="/">Dashboard</Link>
           <Link href="/config">Config</Link>
+          <Link href="/doctor">Doctor</Link>
         </nav>
       </div>
       <section className="panel stack">

@@ -69,6 +69,7 @@ function CompareClient() {
         <nav className="nav">
           <Link href="/">Dashboard</Link>
           <Link href="/new">New Model</Link>
+          <Link href="/doctor">Doctor</Link>
         </nav>
       </div>
 

@@ -105,6 +105,12 @@ class SpecPreviewRequest(BaseModel):
     spec_builder_mode: SpecBuilderMode = "rule_based"
 
 
+class DoctorRequest(BaseModel):
+    save: bool = True
+    include_frontend: bool = True
+    include_optional: bool = True
+
+
 class RunSummary(BaseModel):
     run_id: str
     status: str

@@ -22,6 +22,7 @@ Local web-based AI CAD harness MVP using FastAPI, Next.js, and build123d.
 - Run comparison workflow: compares parent/child runs with design-spec, validation, review, render, and bounding-box diffs.
 - Project workspace workflow: groups existing runs into local JSON projects, computes lineage, selects a final candidate, and exports a clean ZIP package.
 - Manufacturing readiness workflow: runs a final deterministic checklist, writes `manufacturing_readiness_report.json`, and includes it in export packages.
+- Environment Doctor workflow: checks local Python, CAD, renderer, storage, LLM, and frontend readiness before generation fails.
 - Basic Next.js GUI with config, prompt generation, run detail, downloads, render previews, generated code display, and STL viewer.
 - STL viewer controls for transparency, opacity, section clipping by X/Y/Z axis, section position, camera reset, part selection, and exploded base/lid inspection.
 
@@ -32,6 +33,7 @@ cd cad-web-harness/backend
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+python run_doctor.py
 uvicorn main:app --reload --port 8000
 ```
 
@@ -83,6 +85,9 @@ Create an L bracket. Base is 50 x 30 x 4 mm. Vertical plate is 50 x 40 x 4 mm. A
 ## Backend API
 
 - `GET /health`
+- `GET /api/doctor`
+- `POST /api/doctor`
+- `GET /api/doctor/report`
 - `GET /api/config`
 - `POST /api/config`
 - `POST /api/spec/preview`
@@ -143,6 +148,67 @@ Create an L bracket. Base is 50 x 30 x 4 mm. Vertical plate is 50 x 40 x 4 mm. A
 - `GET /api/projects/{project_id}/exports`
 - `GET /api/projects/{project_id}/exports/{export_id}`
 - `GET /api/projects/{project_id}/exports/{export_id}/download`
+
+## Environment Doctor
+
+The Environment Doctor is a local, non-destructive diagnostics workflow. It does not install packages and does not make network calls. It only checks whether the current machine appears ready for backend APIs, build123d CAD generation, local rendering, storage writes, LLM provider configuration, and frontend build inputs.
+
+Run it from the backend virtual environment:
+
+```bash
+cd cad-web-harness/backend
+python run_doctor.py
+```
+
+From the project root, the equivalent command is:
+
+```bash
+python backend/run_doctor.py
+```
+
+The CLI writes:
+
+```text
+cad_harness/doctor_report.json
+```
+
+Exit codes are:
+
+- `0`: pass
+- `1`: warning
+- `2`: fail
+
+API usage:
+
+```bash
+curl http://localhost:8000/api/doctor
+curl 'http://localhost:8000/api/doctor?save=true'
+curl -X POST http://localhost:8000/api/doctor \
+  -H 'Content-Type: application/json' \
+  -d '{"save": true, "include_frontend": true, "include_optional": true}'
+curl http://localhost:8000/api/doctor/report
+```
+
+The dashboard links to `/doctor`, where you can run the same checks and inspect grouped results, install hints, and raw JSON.
+
+Recommended local setup:
+
+```bash
+cd cad-web-harness/backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python run_doctor.py
+```
+
+Common findings:
+
+- `build123d` missing: CAD generation will fail. Install backend requirements or run `pip install build123d`.
+- `python-multipart` missing: reference upload endpoints may not work. Run `pip install python-multipart`.
+- Renderer dependency missing: CAD may still generate, but PNG renders can fail. Install `matplotlib` and related backend requirements.
+- Unsupported Python or no venv: use a Python 3.12 virtual environment for the least surprising build123d setup.
+- `frontend/node_modules` missing: run `npm install` in `frontend/`.
+- LLM provider warning: rule-based workflows still work. LLM checks only verify local environment variables or local command resolution.
 
 ## Multi-part enclosures
 

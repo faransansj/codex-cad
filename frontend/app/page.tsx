@@ -12,8 +12,21 @@ async function getRuns() {
   }
 }
 
+async function getDoctorReport() {
+  try {
+    const response = await fetch(`${API_BASE}/api/doctor/report`, { cache: "no-store" });
+    if (!response.ok) return null;
+    return response.json();
+  } catch {
+    return null;
+  }
+}
+
 export default async function HomePage() {
   const runs = await getRuns();
+  const doctor = await getDoctorReport();
+  const capabilities = doctor?.capabilities ?? {};
+  const topIssues = [...(doctor?.errors ?? []), ...(doctor?.warnings ?? [])].slice(0, 4);
 
   return (
     <main>
@@ -27,10 +40,35 @@ export default async function HomePage() {
           <Link className="button" href="/new">New Model</Link>
           <Link className="button secondary-button" href="/projects">Projects</Link>
           <Link className="button secondary-button" href="/compare">Compare</Link>
+          <Link className="button secondary-button" href="/doctor">Doctor</Link>
         </nav>
       </div>
 
       <section className="stack">
+        <div className="panel stack compact">
+          <div className="section-header">
+            <div>
+              <h2>Environment Doctor</h2>
+              <p className="meta-line">
+                Latest status: <span className={`doctor-${doctor?.status ?? "unknown"}`}>{doctor?.status ?? "not run"}</span>
+              </p>
+            </div>
+            <Link className="button" href="/doctor">Run Doctor</Link>
+          </div>
+          <div className="capability-row">
+            {["backend_api", "cad_generation", "rendering", "storage", "llm_provider", "frontend_build"].map((key) => (
+              <span className={`badge doctor-${capabilities[key] ?? "unknown"}`} key={key}>
+                {key.replace("_", " ")} · {capabilities[key] ?? "unknown"}
+              </span>
+            ))}
+          </div>
+          {topIssues.length > 0 && (
+            <ul className="issue-list">
+              {topIssues.map((issue: string, index: number) => <li key={index}>{issue}</li>)}
+            </ul>
+          )}
+        </div>
+
         <h2>Recent Runs</h2>
         {runs.length === 0 ? (
           <div className="panel">No runs yet.</div>

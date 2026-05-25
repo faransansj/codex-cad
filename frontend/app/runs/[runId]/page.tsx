@@ -80,6 +80,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
           <Link href="/new">New Model</Link>
           <Link href="/projects">Projects</Link>
           <Link href="/compare">Compare</Link>
+          <Link href="/doctor">Doctor</Link>
         </nav>
       </div>
 

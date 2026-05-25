@@ -48,6 +48,7 @@ main {
 
 .nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -214,6 +215,72 @@ pre {
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
+}
+
+.capability-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.issue-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+
+.doctor-pass {
+  color: #067647;
+}
+
+.doctor-warning,
+.doctor-unknown,
+.doctor-skipped {
+  color: #b54708;
+}
+
+.doctor-fail {
+  color: #b42318;
+}
+
+.badge.doctor-pass {
+  color: #067647;
+  background: #ecfdf3;
+}
+
+.badge.doctor-warning,
+.badge.doctor-unknown,
+.badge.doctor-skipped {
+  color: #b54708;
+  background: #fffaeb;
+}
+
+.badge.doctor-fail {
+  color: #b42318;
+  background: #fef3f2;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.detail-grid code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.doctor-check {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.doctor-check:first-of-type {
+  border-top: 0;
 }
 
 .severity-high,

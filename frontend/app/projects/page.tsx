@@ -65,6 +65,7 @@ function ProjectsClient() {
           <Link href="/">Dashboard</Link>
           <Link href="/new">New Model</Link>
           <Link href="/compare">Compare</Link>
+          <Link href="/doctor">Doctor</Link>
         </nav>
       </div>
 

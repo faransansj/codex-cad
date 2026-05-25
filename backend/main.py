@@ -52,6 +52,7 @@ from cad_runner import (
     save_config,
 )
 from dimension_confirmation import DimensionConfirmationError, DimensionConfirmationManager
+from environment_doctor import EnvironmentDoctor
 from schemas import (
     AnalyzeReferencesRequest,
     ApplySpecEditsRequest,
@@ -61,6 +62,7 @@ from schemas import (
     ConfirmDimensionsRequest,
     CreateRunFromConfirmedDimensionsRequest,
     CreateProjectRequest,
+    DoctorRequest,
     ExportProjectRequest,
     GenerateRequest,
     GenerateResponse,
@@ -95,6 +97,32 @@ app.add_middleware(
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/doctor")
+def get_doctor(save: bool = False, include_frontend: bool = True, include_optional: bool = True) -> dict:
+    return EnvironmentDoctor().run_all_checks(
+        save=save,
+        include_frontend=include_frontend,
+        include_optional=include_optional,
+    )
+
+
+@app.post("/api/doctor")
+def post_doctor(request: DoctorRequest) -> dict:
+    return EnvironmentDoctor().run_all_checks(
+        save=request.save,
+        include_frontend=request.include_frontend,
+        include_optional=request.include_optional,
+    )
+
+
+@app.get("/api/doctor/report")
+def get_doctor_report() -> dict:
+    doctor = EnvironmentDoctor()
+    if not doctor.report_path.exists():
+        raise HTTPException(status_code=404, detail="Doctor report not found.")
+    return doctor.read_saved_report()
 
 
 @app.post("/api/config", response_model=ManufacturingConfig)

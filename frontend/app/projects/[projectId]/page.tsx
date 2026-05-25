@@ -107,6 +107,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ projec
           <Link href="/">Dashboard</Link>
           <Link href="/projects">Projects</Link>
           <Link href="/compare">Compare</Link>
+          <Link href="/doctor">Doctor</Link>
         </nav>
       </div>
 
