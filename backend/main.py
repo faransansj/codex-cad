@@ -1,10 +1,12 @@
 import json
 import mimetypes
+from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from project_manager import ProjectError, ProjectManager
+from qa_runner import QARunner
 from manufacturing_readiness import ManufacturingReadinessChecker, read_readiness_report
 from readiness_resolver import (
     ReadinessResolverError,
@@ -42,6 +44,7 @@ from spec_suggester import (
     write_applied_spec_suggestions,
 )
 from setup_manager import SetupManager
+from template_library import TemplateLibrary, TemplateLibraryError
 
 from cad_runner import (
     EXPORT_FILENAMES,
@@ -75,6 +78,7 @@ from schemas import (
     RunAnnotationsPatch,
     RunSummary,
     ProjectRunsRequest,
+    QARunRequest,
     ProjectReadinessRequest,
     ResolveReadinessRequest,
     RunReadinessRequest,
@@ -86,6 +90,10 @@ from schemas import (
     SetupUpdateRequest,
     SpecPreviewRequest,
     SuggestSpecUpdatesRequest,
+    TemplateCreateRequest,
+    TemplateGenerateRequest,
+    TemplatePatchRequest,
+    TemplatePreviewRequest,
     UpdateProjectRequest,
     ValidateSpecEditsRequest,
 )
@@ -100,6 +108,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+QA_REPORT_PATH = PROJECT_ROOT / "cad_harness" / "qa_report.json"
 
 
 @app.get("/health")
@@ -131,6 +142,23 @@ def get_doctor_report() -> dict:
     if not doctor.report_path.exists():
         raise HTTPException(status_code=404, detail="Doctor report not found.")
     return doctor.read_saved_report()
+
+
+@app.get("/api/qa/report")
+def get_qa_report() -> dict:
+    if not QA_REPORT_PATH.exists():
+        raise HTTPException(status_code=404, detail="QA report not found.")
+    return json.loads(QA_REPORT_PATH.read_text(encoding="utf-8"))
+
+
+@app.post("/api/qa/run")
+def post_qa_run(request: QARunRequest) -> dict:
+    return QARunner().run_all(
+        strict=request.strict,
+        skip_cad=request.skip_cad,
+        skip_frontend=request.skip_frontend,
+        keep_test_runs=request.keep_test_runs,
+    )
 
 
 @app.get("/api/setup/status")
@@ -206,6 +234,84 @@ def post_spec_preview(request: SpecPreviewRequest) -> dict:
         request.part_type_hint,
         mode=request.spec_builder_mode,
     )
+
+
+@app.get("/api/templates")
+def get_templates(q: str | None = None, category: str | None = None, source: str | None = None, tag: str | None = None) -> list[dict]:
+    return TemplateLibrary().list_templates({"q": q, "category": category, "source": source, "tag": tag})
+
+
+@app.post("/api/templates")
+def post_template(request: TemplateCreateRequest) -> dict:
+    try:
+        return TemplateLibrary().create_template(request.model_dump(exclude_none=True))
+    except TemplateLibraryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/templates/{template_id}")
+def get_template(template_id: str) -> dict:
+    try:
+        return TemplateLibrary().get_template(template_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Template not found.") from exc
+
+
+@app.patch("/api/templates/{template_id}")
+def patch_template(template_id: str, request: TemplatePatchRequest) -> dict:
+    try:
+        return TemplateLibrary().update_template(template_id, request.model_dump(exclude_unset=True, exclude_none=True))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Template not found.") from exc
+    except TemplateLibraryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.delete("/api/templates/{template_id}")
+def delete_template(template_id: str) -> dict:
+    try:
+        return TemplateLibrary().delete_template(template_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Template not found.") from exc
+    except TemplateLibraryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/templates/{template_id}/duplicate")
+def duplicate_template(template_id: str) -> dict:
+    try:
+        return TemplateLibrary().duplicate_template(template_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Template not found.") from exc
+    except TemplateLibraryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/templates/{template_id}/preview")
+def preview_template(template_id: str, request: TemplatePreviewRequest) -> dict:
+    try:
+        return TemplateLibrary().instantiate(template_id, request.values)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Template not found.") from exc
+    except TemplateLibraryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/templates/{template_id}/generate")
+def generate_template(template_id: str, request: TemplateGenerateRequest) -> dict:
+    try:
+        return TemplateLibrary().generate_from_template(
+            template_id,
+            request.values,
+            project_id=request.project_id,
+            auto_review=request.auto_review,
+            review_mode=request.review_mode,
+            auto_readiness_check=request.auto_readiness_check,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Template not found.") from exc
+    except (TemplateLibraryError, SpecBuilderError, RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/api/generate", response_model=GenerateResponse)

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import QAQuickRunButton from "../components/QAQuickRunButton";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 
@@ -47,6 +48,16 @@ async function getSetupStatus() {
   }
 }
 
+async function getQAReport() {
+  try {
+    const response = await fetch(`${API_BASE}/api/qa/report`, { cache: "no-store" });
+    if (!response.ok) return null;
+    return response.json();
+  } catch {
+    return null;
+  }
+}
+
 export default async function HomePage({
   searchParams,
 }: {
@@ -60,6 +71,7 @@ export default async function HomePage({
   const tags = await getTags();
   const doctor = await getDoctorReport();
   const setup = await getSetupStatus();
+  const qa = await getQAReport();
   const capabilities = doctor?.capabilities ?? {};
   const topIssues = [...(doctor?.errors ?? []), ...(doctor?.warnings ?? [])].slice(0, 4);
   const sortedRuns = [...runs].sort((a: any, b: any) => {
@@ -81,9 +93,11 @@ export default async function HomePage({
         <nav className="nav">
           <Link className="button" href="/config">Config</Link>
           <Link className="button" href="/new">New Model</Link>
+          <Link className="button secondary-button" href="/templates">Templates</Link>
           <Link className="button secondary-button" href="/projects">Projects</Link>
           <Link className="button secondary-button" href="/compare">Compare</Link>
           <Link className="button secondary-button" href="/doctor">Doctor</Link>
+          <Link className="button secondary-button" href="/qa">QA</Link>
           <Link className="button secondary-button" href="/setup">Setup</Link>
         </nav>
       </div>
@@ -112,6 +126,27 @@ export default async function HomePage({
           ) : (
             <p className="meta-line">Setup is optional. Use it to check readiness, save manufacturing defaults, and create a sample CAD run.</p>
           )}
+        </div>
+
+        <div className="panel stack compact">
+          <div className="section-header">
+            <div>
+              <h2>QA Smoke Tests</h2>
+              <p className="meta-line">
+                Latest status: <span className={`doctor-${qa?.status ?? "unknown"}`}>{qa?.status ?? "not run"}</span>
+                {qa?.generated_at ? ` · ${qa.generated_at}` : ""}
+              </p>
+            </div>
+            <Link className="button secondary-button" href="/qa">Open QA</Link>
+          </div>
+          {qa?.totals && (
+            <div className="capability-row">
+              {["pass", "warning", "fail", "skipped"].map((key) => (
+                <span className={`badge doctor-${key}`} key={key}>{key} · {qa.totals[key] ?? 0}</span>
+              ))}
+            </div>
+          )}
+          <QAQuickRunButton />
         </div>
 
         <div className="panel stack compact">
@@ -248,6 +283,7 @@ export default async function HomePage({
                     {run.candidate_status && run.candidate_status !== "none" && (
                       <span className="indicator-pill">{run.candidate_status}</span>
                     )}
+                    {run.template_name && <span className="indicator-pill">template · {run.template_name}</span>}
                     <span className={run.status === "failed" ? "status-failed" : ""}>{run.status}</span>
                     {run.has_references && (
                       <span className="indicator-pill">refs · {run.reference_count}</span>

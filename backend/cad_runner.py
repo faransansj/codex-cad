@@ -375,6 +375,7 @@ def list_runs(filters: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         manual_override_plan = read_manual_override_plan(path)
         spec_builder_report = _read_json_or_none(path / "spec_builder_report.json")
         annotations = read_annotations(path, path.name)
+        template_usage = _read_json_or_none(path / "template_usage.json")
         run = {
             "run_id": path.name,
             "status": status,
@@ -408,6 +409,9 @@ def list_runs(filters: dict[str, Any] | None = None) -> list[dict[str, Any]]:
             "favorite": annotations.get("favorite", False),
             "archived": annotations.get("archived", False),
             "candidate_status": annotations.get("candidate_status", "none"),
+            "template_usage": template_usage,
+            "template_id": template_usage.get("template_id") if template_usage else None,
+            "template_name": template_usage.get("template_name") if template_usage else None,
         }
         if _run_matches_filters(run, filters):
             runs.append(run)
@@ -435,6 +439,10 @@ def read_run(run_id: str) -> dict[str, Any]:
     result["favorite"] = annotations.get("favorite", False)
     result["archived"] = annotations.get("archived", False)
     result["candidate_status"] = annotations.get("candidate_status", "none")
+    template_usage = _read_json_or_none(run_dir / "template_usage.json")
+    result["template_usage"] = template_usage
+    result["template_id"] = template_usage.get("template_id") if template_usage else None
+    result["template_name"] = template_usage.get("template_name") if template_usage else None
     report = result.get("validation_report") or {}
     result["parts"] = report.get("parts", [])
     result["review_report"] = read_review(run_dir)

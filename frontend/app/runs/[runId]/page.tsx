@@ -149,6 +149,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
         <nav className="nav">
           <Link href="/">Dashboard</Link>
           <Link href="/new">New Model</Link>
+          <Link href="/templates">Templates</Link>
           <Link href="/projects">Projects</Link>
           <Link href="/compare">Compare</Link>
           <Link href="/doctor">Doctor</Link>
@@ -159,6 +160,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
         <h2>Run Metadata</h2>
         <div className="meta-grid">
           <span>creation_mode: {run.creation_mode ?? "unknown"}</span>
+          <span>template: {run.template_name ?? "none"}</span>
           <span>
             created_from:{" "}
             {run.created_from ? <Link href={`/runs/${run.created_from}`}>{run.created_from}</Link> : "none"}
@@ -186,6 +188,18 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
       </section>
 
       <RunAnnotationsPanel runId={runId} initialAnnotations={run.annotations ?? {}} />
+
+      {run.template_usage && (
+        <section className="panel stack">
+          <h2>Prompt Template</h2>
+          <div className="meta-grid">
+            <span>template_id: {run.template_usage.template_id}</span>
+            <span>template_name: {run.template_usage.template_name}</span>
+            <span>source: {run.template_usage.source}</span>
+          </div>
+          <details><summary>template_usage.json</summary><pre>{JSON.stringify(run.template_usage, null, 2)}</pre></details>
+        </section>
+      )}
 
       <section className="panel stack">
         <h2>Viewer</h2>

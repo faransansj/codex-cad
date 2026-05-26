@@ -144,6 +144,9 @@ class RunSummary(BaseModel):
     favorite: bool = False
     archived: bool = False
     candidate_status: str = "none"
+    template_usage: dict | None = None
+    template_id: str | None = None
+    template_name: str | None = None
 
 
 class RunAnnotationsPatch(BaseModel):
@@ -153,6 +156,56 @@ class RunAnnotationsPatch(BaseModel):
     favorite: bool | None = None
     archived: bool | None = None
     candidate_status: str | None = None
+
+
+class QARunRequest(BaseModel):
+    strict: bool = False
+    skip_cad: bool = False
+    skip_frontend: bool = True
+    keep_test_runs: bool = False
+
+
+class TemplatePreviewRequest(BaseModel):
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
+class TemplateGenerateRequest(BaseModel):
+    values: dict[str, Any] = Field(default_factory=dict)
+    project_id: str | None = None
+    auto_review: bool = True
+    review_mode: ReviewMode = "rule_based"
+    auto_readiness_check: bool = True
+
+
+class TemplateCreateRequest(BaseModel):
+    template_id: str | None = None
+    name: str
+    description: str = ""
+    category: str = "general"
+    part_type_hint: str
+    spec_builder_mode: SpecBuilderMode = "rule_based"
+    prompt_template: str
+    parameters: list[dict[str, Any]] = Field(default_factory=list)
+    default_values: dict[str, Any] = Field(default_factory=dict)
+    design_spec_seed: dict[str, Any] | None = None
+    tags: list[str] = Field(default_factory=list)
+    notes: str = ""
+    recommended_profile: str = "Default FDM"
+
+
+class TemplatePatchRequest(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    category: str | None = None
+    part_type_hint: str | None = None
+    spec_builder_mode: SpecBuilderMode | None = None
+    prompt_template: str | None = None
+    parameters: list[dict[str, Any]] | None = None
+    default_values: dict[str, Any] | None = None
+    design_spec_seed: dict[str, Any] | None = None
+    tags: list[str] | None = None
+    notes: str | None = None
+    recommended_profile: str | None = None
 
 
 class ReviewRequest(BaseModel):

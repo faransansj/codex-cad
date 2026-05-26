@@ -225,6 +225,7 @@ export default function NewModelPage() {
         <h1>New Model</h1>
         <nav className="nav">
           <Link href="/">Dashboard</Link>
+          <Link href="/templates">Templates</Link>
           <Link href="/config">Config</Link>
           <Link href="/doctor">Doctor</Link>
         </nav>

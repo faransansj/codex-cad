@@ -130,6 +130,8 @@ Create an L bracket. Base is 50 x 30 x 4 mm. Vertical plate is 50 x 40 x 4 mm. A
 - `GET /api/doctor`
 - `POST /api/doctor`
 - `GET /api/doctor/report`
+- `GET /api/qa/report`
+- `POST /api/qa/run`
 - `GET /api/setup/status`
 - `POST /api/setup/update`
 - `POST /api/setup/run-doctor`
@@ -141,6 +143,14 @@ Create an L bracket. Base is 50 x 30 x 4 mm. Vertical plate is 50 x 40 x 4 mm. A
 - `GET /api/config`
 - `POST /api/config`
 - `POST /api/spec/preview`
+- `GET /api/templates`
+- `POST /api/templates`
+- `GET /api/templates/{template_id}`
+- `PATCH /api/templates/{template_id}`
+- `DELETE /api/templates/{template_id}`
+- `POST /api/templates/{template_id}/duplicate`
+- `POST /api/templates/{template_id}/preview`
+- `POST /api/templates/{template_id}/generate`
 - `POST /api/generate`
 - `POST /api/generate-with-references`
 - `GET /api/runs`
@@ -245,6 +255,105 @@ curl http://localhost:8000/api/doctor/report
 ```
 
 The dashboard links to `/doctor`, where you can run the same checks and inspect grouped results, install hints, and raw JSON.
+
+## QA smoke tests
+
+The QA harness is a repeatable local verification command. It runs Environment Doctor, backend import and data checks, annotation and spec-editor smoke tests, optional FastAPI `TestClient` checks, optional build123d CAD generation, optional project export checks, and optional frontend typecheck/build.
+
+Run from the project root:
+
+```bash
+python backend/run_qa.py
+```
+
+Useful options:
+
+```bash
+python backend/run_qa.py --skip-frontend
+python backend/run_qa.py --strict --skip-frontend
+python backend/run_qa.py --skip-cad
+python backend/run_qa.py --keep-test-runs
+python backend/run_qa.py --json
+```
+
+The CLI writes:
+
+```text
+cad_harness/qa_report.json
+```
+
+Exit codes are:
+
+- `0`: pass
+- `1`: warning or skipped optional checks
+- `2`: fail
+
+Non-strict mode skips missing optional dependencies cleanly. If `fastapi` is missing, API smoke tests are skipped; if `build123d` is missing, CAD generation is skipped. Strict mode turns those missing capabilities into failures where they block the requested checks. QA-created CAD runs are marked with `creation_mode: qa_smoke_test` and `qa_test: true`, then cleaned up by default unless `--keep-test-runs` is used.
+
+API usage:
+
+```bash
+curl http://localhost:8000/api/qa/report
+curl -X POST http://localhost:8000/api/qa/run \
+  -H 'Content-Type: application/json' \
+  -d '{"strict": false, "skip_cad": false, "skip_frontend": true, "keep_test_runs": false}'
+```
+
+The frontend `/qa` page shows the latest report, grouped checks, pass/warning/fail/skipped totals, and a button to run QA. The dashboard includes a compact QA card with the latest status and a quick QA action.
+
+Recommended before committing:
+
+```bash
+python backend/run_doctor.py
+python backend/run_qa.py --skip-frontend
+cd frontend && npm run build
+```
+
+## Prompt templates
+
+Prompt Templates, also called Design Request Templates in the UI, are user-facing request presets. They are separate from the backend build123d CAD template modules under `backend/cad_templates/`. Prompt templates render natural-language prompts and generation options; CAD templates are Python model generators.
+
+Template storage is local:
+
+```text
+cad_harness/templates/
+  builtin/
+  user/
+    user_my_template.json
+```
+
+Built-in templates are generated from code and exposed through the same API as user templates. User templates are stored as JSON files and can be created, edited, duplicated, and deleted. Built-ins cannot be edited or deleted directly; duplicate one to make a user-owned copy.
+
+Example template:
+
+```json
+{
+  "template_id": "builtin_esp32_enclosure",
+  "source": "builtin",
+  "name": "ESP32 USB-C Enclosure",
+  "category": "electronics_enclosure",
+  "part_type_hint": "electronics_enclosure",
+  "spec_builder_mode": "rule_based",
+  "prompt_template": "Create a {board_name} electronics enclosure with outer size {outer_x} x {outer_y} x {outer_z} mm.",
+  "parameters": [
+    {"name": "board_name", "label": "Board name", "type": "string", "default": "ESP32-S3", "required": true},
+    {"name": "outer_x", "label": "Outer X mm", "type": "number", "default": 80, "min": 10, "max": 300, "required": true}
+  ],
+  "default_values": {"board_name": "ESP32-S3", "outer_x": 80},
+  "tags": ["esp32", "enclosure"],
+  "notes": "Confirm dimensions before manufacturing."
+}
+```
+
+Supported parameter types are `string`, `number`, `integer`, `boolean`, and `select`. Template preview replaces `{parameter_name}` placeholders using submitted values or defaults and validates required values, numeric ranges, and select options.
+
+Run a template from `/templates`, open a template detail page, edit parameters, preview the rendered prompt, then generate a run. Generated runs get:
+
+- `template_usage.json` in the run folder.
+- Run annotations with template tags and display name.
+- `template_id` and `template_name` in run list/detail API responses.
+
+Template generation still uses the existing generation path, so if build123d or other CAD dependencies are missing, generation fails cleanly through the same backend error handling used by `/api/generate`.
 
 Recommended local setup:
 

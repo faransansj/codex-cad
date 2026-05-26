@@ -483,6 +483,7 @@ def run_summary(run_id: str) -> dict[str, Any]:
     applied_readiness_fixes = read_applied_readiness_fixes(run_dir)
     manual_override_plan = read_manual_override_plan(run_dir)
     annotations = read_annotations(run_dir, run_id)
+    template_usage = read_json(run_dir / "template_usage.json")
     return {
         "run_id": run_id,
         "status": validation.get("status", "unknown"),
@@ -508,6 +509,9 @@ def run_summary(run_id: str) -> dict[str, Any]:
         "favorite": annotations.get("favorite", False),
         "archived": annotations.get("archived", False),
         "candidate_status": annotations.get("candidate_status", "none"),
+        "template_usage": template_usage or None,
+        "template_id": template_usage.get("template_id") if template_usage else None,
+        "template_name": template_usage.get("template_name") if template_usage else None,
     }
 
 

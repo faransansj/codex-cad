@@ -121,6 +121,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ projec
         </div>
         <nav className="nav">
           <Link href="/">Dashboard</Link>
+          <Link href="/templates">Templates</Link>
           <Link href="/projects">Projects</Link>
           <Link href="/compare">Compare</Link>
           <Link href="/doctor">Doctor</Link>
@@ -152,6 +153,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ projec
                   {run.display_name && <span>{run.run_id}</span>}
                   {run.favorite && <span>favorite</span>}
                   {run.archived && <span>archived</span>}
+                  {run.template_name && <span>template: {run.template_name}</span>}
                   <span>candidate: {run.candidate_status ?? "none"}</span>
                   <span>{run.creation_mode ?? "unknown"}</span>
                   <span>validation: {run.status}</span>
