@@ -1,5 +1,6 @@
 import json
 import mimetypes
+import os
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -51,9 +52,12 @@ from cad_runner import (
     read_run,
     save_config,
 )
+from chat_service import ChatError, process_chat
 from dimension_confirmation import DimensionConfirmationError, DimensionConfirmationManager
+from decomposition import create_decomposition_run, rescale_decomposition_spec
 from schemas import (
     AnalyzeReferencesRequest,
+    ChatRequest,
     ApplySpecEditsRequest,
     ApplySpecSuggestionsRequest,
     ApplyReadinessFixesRequest,
@@ -83,9 +87,21 @@ from schemas import (
 
 app = FastAPI(title="CAD Web Harness", version="0.1.0")
 
+default_cors_origins = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+]
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOW_ORIGINS", ",".join(default_cors_origins)).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -138,6 +154,16 @@ def post_generate(request: GenerateRequest) -> GenerateResponse:
         validation_report=report,
         review_report=result.get("review_report"),
     )
+
+
+@app.post("/api/chat")
+def post_chat(request: ChatRequest) -> dict:
+    try:
+        return process_chat(request)
+    except (ChatError, ReferenceValidationError, SpecBuilderError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @app.post("/api/generate-with-references", response_model=GenerateResponse)
@@ -302,6 +328,46 @@ def post_apply_spec_edits(run_id: str, request: ApplySpecEditsRequest) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     source_run = read_run(run_id)
+    if source_run.get("design_spec", {}).get("part_type") == "freeform_decomposition":
+        anchor_edit = next((edit for edit in edits if edit.get("path") == "requirements.anchor_length_mm"), None)
+        if not anchor_edit:
+            raise HTTPException(status_code=400, detail="Only anchor length edits are supported for image decomposition runs.")
+        updated_spec = rescale_decomposition_spec(source_run["design_spec"], float(anchor_edit["value"]))
+        result = create_decomposition_run(
+            updated_spec["requirements"]["decomposition"],
+            source_run.get("prompt") or "",
+            metadata={
+                "creation_mode": "manual_spec_edit",
+                "created_from": run_id,
+                "manual_override_from": run_id,
+            },
+            copy_assets_from_run_dir=source_run_dir,
+        )
+        new_run_id = result["run_id"]
+        new_run_dir = get_run_dir(new_run_id)
+        write_manual_override_plan(
+            new_run_dir,
+            run_id,
+            new_run_id,
+            request.project_id,
+            request.note,
+            validation,
+            {
+                "review_status": None,
+                "readiness_status": None,
+                "readiness_score": None,
+                "comparison_created": False,
+                "recommendation": "New manually edited run created. Review before selecting as final.",
+            },
+        )
+        return {
+            "source_run_id": run_id,
+            "new_run_id": new_run_id,
+            "project_id": request.project_id,
+            "validation": validation,
+            "post_apply": {"comparison_created": False},
+            "run": read_run(new_run_id),
+        }
     metadata = {
         "creation_mode": "manual_spec_edit",
         "created_from": run_id,

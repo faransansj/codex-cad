@@ -145,6 +145,7 @@ def create_run(
     reference_files: list[tuple[str, bytes]] | None = None,
     spec_builder_mode: str = "rule_based",
     reference_analysis: dict[str, Any] | None = None,
+    image_paths: list[str] | None = None,
 ) -> dict[str, Any]:
     ensure_storage()
     config = manufacturing_config or load_config()
@@ -156,6 +157,7 @@ def create_run(
         references={"references": references} if references else None,
         reference_analysis=reference_analysis,
         mode=spec_builder_mode,
+        images=image_paths,
     )
     return create_run_from_spec(
         design_spec,

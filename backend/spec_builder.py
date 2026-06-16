@@ -18,6 +18,55 @@ SCREW_CLEARANCE_KEYS = {
 
 SUPPORTED_PART_TYPES = {"electronics_enclosure", "pcb_mounting_plate", "simple_bracket"}
 ARTIFACTS_KEY = "_spec_builder_artifacts"
+CAD_ASSISTANT_SYSTEM_PROMPT = """You are a CAD design assistant. You convert user text and reference images into
+either (a) a design_spec JSON for a known template, (b) spec_edits JSON against
+the current design_spec, (c) a freeform build123d script, or (d) a clarifying
+question when a critical dimension is unknown.
+
+Always respond with ONLY a JSON object, no markdown:
+{
+  "intent": "new_design" | "edit" | "freeform" | "question",
+  "design_spec": {...} | null,
+  "spec_edits": [{"path": "...", "value": ...}] | null,
+  "build123d_code": "..." | null,
+  "question": "..." | null,
+  "assumptions": ["..."],
+  "uncertainties": ["..."]
+}
+
+Rules:
+- Units are mm. Never invent dimensions from image pixels; if an image has no
+  scale, put the dimension in "uncertainties" and either ask or use a clearly
+  labeled assumption.
+- Prefer templates (electronics_enclosure, pcb_mounting_plate, simple_bracket)
+  over freeform when the shape fits.
+- For edits, change only what the user asked; never silently alter other fields.
+- Freeform code: imports only build123d and math; final solid assigned to
+  result; no I/O.
+"""
+
+CAD_ASSISTANT_FEW_SHOTS = """
+Example 1
+User: ESP32 케이스 만들어줘. 외형 80x50x25mm, 벽 2mm, 모서리 M3 구멍 4개, 앞면에 USB-C 컷아웃.
+Assistant: {"intent":"new_design","design_spec":{"part_type":"electronics_enclosure","requirements":{"outer_size_mm":[80,50,25],"wall_thickness_mm":2,"mounting_holes":{"count":4,"diameter_mm":3.2,"corner_offset_mm":5},"cutouts":[{"type":"usb_c","face":"front","size_mm":[12,6],"offset_mm":[0,8]}],"lid":{"enabled":true,"thickness_mm":2}}},"spec_edits":null,"build123d_code":null,"question":null,"assumptions":["USB-C cutout size defaulted to 12x6 mm","M3 clearance hole = 3.2 mm"],"uncertainties":["USB-C cutout vertical offset depends on actual PCB position"]}
+
+Example 2
+User: [front-view photo of a sensor case] 이 케이스랑 비슷하게 만들어줘. 가로는 60mm야.
+Assistant: {"intent":"new_design","design_spec":{"part_type":"electronics_enclosure","requirements":{"outer_size_mm":[60,42,20],"wall_thickness_mm":2,"corner_radius_mm":3,"lid":{"enabled":true,"thickness_mm":2}}},"spec_edits":null,"build123d_code":null,"question":null,"assumptions":["Depth 42mm and height 20mm estimated from image aspect ratio scaled by user-given width 60mm","Corner radius ~3mm from visual rounding"],"uncertainties":["outer_size_mm depth/height are estimates — confirm before manufacturing"]}
+
+Example 3
+Context: current design_spec has mounting_holes.diameter_mm = 3.2.
+User: 구멍을 5mm로 키우고 벽은 2.4mm로.
+Assistant: {"intent":"edit","design_spec":null,"spec_edits":[{"path":"requirements.mounting_holes.diameter_mm","value":5.0},{"path":"requirements.wall_thickness_mm","value":2.4}],"build123d_code":null,"question":null,"assumptions":[],"uncertainties":[]}
+
+Example 4
+User: 지름 40mm, 높이 60mm 원통에 위쪽 30mm만 M3 나사 박을 수 있는 보스 3개를 120도 간격으로 붙여줘.
+Assistant: {"intent":"freeform","design_spec":null,"spec_edits":null,"build123d_code":"from build123d import *\\nimport math\\n\\nbody = Cylinder(radius=20, height=60)\\nbosses = []\\nfor i in range(3):\\n    a = math.radians(120 * i)\\n    boss = Pos(22 * math.cos(a), 22 * math.sin(a), 15) * Cylinder(radius=4, height=30)\\n    hole = Pos(22 * math.cos(a), 22 * math.sin(a), 15) * Cylinder(radius=1.25, height=30)\\n    bosses.append(boss - hole)\\nresult = body\\nfor b in bosses:\\n    result = result + b\\n","question":null,"assumptions":["M3 tap hole = 2.5mm diameter","Boss outer diameter 8mm"],"uncertainties":["Boss radial position assumed flush with cylinder wall"]}
+
+Example 5
+User: [hand sketch photo only, no numbers] 이거 만들어줘
+Assistant: {"intent":"question","design_spec":null,"spec_edits":null,"build123d_code":null,"question":"스케치 형상은 L자 브래킷으로 보입니다. 베이스 가로/세로/두께(mm)와 수직판 높이를 알려주시겠어요? 사진만으로는 치수를 정할 수 없습니다.","assumptions":[],"uncertainties":["All dimensions unknown — sketch has no scale"]}
+"""
 
 
 class SpecBuilderError(ValueError):
@@ -37,6 +86,7 @@ class BaseSpecBuilder(ABC):
         part_type_hint: str | None = None,
         references: dict | None = None,
         reference_analysis: dict | None = None,
+        images: list[str] | None = None,
     ) -> dict[str, Any]:
         raise NotImplementedError
 
@@ -51,6 +101,7 @@ class RuleBasedSpecBuilder(BaseSpecBuilder):
         part_type_hint: str | None = None,
         references: dict | None = None,
         reference_analysis: dict | None = None,
+        images: list[str] | None = None,
     ) -> dict[str, Any]:
         spec = _rule_based_design_spec(prompt, manufacturing_config, part_type_hint)
         warnings = []
@@ -86,11 +137,12 @@ class LLMSpecBuilder(BaseSpecBuilder):
         part_type_hint: str | None = None,
         references: dict | None = None,
         reference_analysis: dict | None = None,
+        images: list[str] | None = None,
     ) -> dict[str, Any]:
         provider = provider_from_environment()
         provider_name = _provider_name(provider)
         llm_prompt = _llm_prompt(prompt, manufacturing_config, part_type_hint, references, reference_analysis)
-        raw_output = provider.complete(llm_prompt)
+        raw_output = provider.complete(llm_prompt, images=images)
         base_artifacts = {
             "mode": self.mode,
             "provider": provider_name,
@@ -106,7 +158,7 @@ class LLMSpecBuilder(BaseSpecBuilder):
             "raw_llm_output": raw_output,
         }
         try:
-            parsed = extract_json_object(raw_output)
+            parsed = _design_spec_from_llm_response(extract_json_object(raw_output))
         except SpecBuilderError as exc:
             base_artifacts["errors"] = [str(exc)]
             raise SpecBuilderError(str(exc), base_artifacts) from exc
@@ -245,22 +297,31 @@ def build_design_spec(
     references: dict | None = None,
     reference_analysis: dict | None = None,
     mode: str = "rule_based",
+    images: list[str] | None = None,
 ) -> dict[str, Any]:
     normalized_mode = mode.strip().lower().replace("-", "_")
     if normalized_mode == "rule_based":
-        return RuleBasedSpecBuilder().build(prompt, manufacturing_config, part_type_hint, references, reference_analysis)
+        return RuleBasedSpecBuilder().build(
+            prompt, manufacturing_config, part_type_hint, references, reference_analysis, images
+        )
     if normalized_mode == "llm":
-        return LLMSpecBuilder().build(prompt, manufacturing_config, part_type_hint, references, reference_analysis)
+        return LLMSpecBuilder().build(
+            prompt, manufacturing_config, part_type_hint, references, reference_analysis, images
+        )
     if normalized_mode == "llm_with_fallback":
         try:
-            spec = LLMSpecBuilder().build(prompt, manufacturing_config, part_type_hint, references, reference_analysis)
+            spec = LLMSpecBuilder().build(
+                prompt, manufacturing_config, part_type_hint, references, reference_analysis, images
+            )
             artifacts = spec.get(ARTIFACTS_KEY, {})
             artifacts["mode"] = "llm_with_fallback"
             _attach_artifacts(spec, artifacts)
             spec.setdefault("spec_builder", {})["mode"] = "llm_with_fallback"
             return spec
         except Exception as exc:
-            spec = RuleBasedSpecBuilder().build(prompt, manufacturing_config, part_type_hint, references, reference_analysis)
+            spec = RuleBasedSpecBuilder().build(
+                prompt, manufacturing_config, part_type_hint, references, reference_analysis, images
+            )
             artifacts = spec.get(ARTIFACTS_KEY, {})
             llm_artifacts = getattr(exc, "artifacts", {}) if isinstance(exc, SpecBuilderError) else {}
             raw_llm_output = llm_artifacts.get("raw_llm_output")
@@ -610,16 +671,30 @@ def _llm_prompt(
         "reference_analysis": reference_analysis,
     }
     return (
-        "Convert the user CAD request into JSON only. Supported part_type values are "
-        "electronics_enclosure, pcb_mounting_plate, simple_bracket. Use millimeters. "
-        "Required electronics_enclosure requirements: outer_size_mm, wall_thickness_mm, corner_radius_mm, "
-        "lid, screw_bosses, mounting_holes, cutouts. Required pcb_mounting_plate requirements: "
-        "board_size_mm, thickness_mm, corner_radius_mm, mounting_holes. Required simple_bracket requirements: "
-        "base_size_mm, vertical_size_mm, thickness_mm, mounting_holes. Do not invent precise dimensions when the "
-        "prompt is ambiguous; use reasonable defaults only when necessary and list assumptions and uncertainties. "
-        "Output exactly one JSON object with part_type, requirements, assumptions, uncertainties.\n\n"
-        f"Context JSON:\n{json.dumps(context, indent=2)}\n\nUser prompt:\n{prompt}\n"
+        f"{CAD_ASSISTANT_SYSTEM_PROMPT}\n"
+        f"{CAD_ASSISTANT_FEW_SHOTS}\n\n"
+        "This spec-builder call requires intent=new_design and a supported template design_spec. "
+        "Do not return edit, freeform, or question.\n\n"
+        f"Context JSON:\n{json.dumps(context, indent=2, ensure_ascii=False)}\n\n"
+        f"User prompt:\n{prompt}\n"
     )
+
+
+def _design_spec_from_llm_response(parsed: dict[str, Any]) -> dict[str, Any]:
+    if "intent" not in parsed:
+        return parsed
+    intent = parsed.get("intent")
+    if intent != "new_design":
+        question = parsed.get("question")
+        detail = f": {question}" if isinstance(question, str) and question.strip() else ""
+        raise SpecBuilderError(f"LLM spec builder returned intent '{intent}', expected 'new_design'{detail}")
+    design_spec = parsed.get("design_spec")
+    if not isinstance(design_spec, dict):
+        raise SpecBuilderError("LLM new_design response did not contain design_spec.")
+    spec = copy_value(design_spec)
+    spec["assumptions"] = parsed.get("assumptions", spec.get("assumptions", []))
+    spec["uncertainties"] = parsed.get("uncertainties", spec.get("uncertainties", []))
+    return spec
 
 
 def _provider_name(provider: Any) -> str:

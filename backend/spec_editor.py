@@ -37,6 +37,16 @@ COMMON_FIELDS = {
 }
 
 PART_FIELDS = {
+    "freeform_decomposition": {
+        "requirements.anchor_length_mm": {
+            "label": "전체 길이",
+            "type": "number",
+            "unit": "mm",
+            "min": 1,
+            "required": True,
+            "description": "Image-only model anchor length. Rescales the whole generated model proportionally.",
+        },
+    },
     "electronics_enclosure": {
         **COMMON_FIELDS,
         "requirements.lid.enabled": {"label": "Lid Enabled", "type": "boolean", "required": False},

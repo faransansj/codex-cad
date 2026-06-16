@@ -98,6 +98,19 @@ class GenerateResponse(BaseModel):
     review_report: dict | None = None
 
 
+class ChatImage(BaseModel):
+    filename: str
+    content_base64: str
+    content_type: str = "application/octet-stream"
+
+
+class ChatRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=64)
+    message: str = Field(min_length=1)
+    images: list[ChatImage] = Field(default_factory=list, max_length=12)
+    active_run_id: str | None = None
+
+
 class SpecPreviewRequest(BaseModel):
     prompt: str = Field(min_length=1)
     manufacturing_config: ManufacturingConfig | None = None
