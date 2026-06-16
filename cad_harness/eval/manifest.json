@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "smg_blue",
+      "image": "smg_blue.png",
+      "expected_route": "freeform",
+      "expected_class": "firearm_replica",
+      "expected_solid_count": 1,
+      "must_be_round": ["barrel", "optic"],
+      "must_be_swept": ["grip"],
+      "notes": "compact SMG, single 3/4 view"
+    },
+    {
+      "id": "halo_ring",
+      "image": "halo_ring.png",
+      "expected_route": "freeform",
+      "expected_class": "accessory",
+      "expected_solid_count": 1,
+      "must_be_round": ["ring"],
+      "must_be_swept": [],
+      "notes": "non-gun round prop"
+    },
+    {
+      "id": "esp_case",
+      "image": "esp_case.png",
+      "expected_route": "template",
+      "expected_class": "electronics_enclosure",
+      "expected_solid_count": 1,
+      "must_be_round": [],
+      "must_be_swept": [],
+      "notes": "box-like electronics enclosure"
+    }
+  ]
+}

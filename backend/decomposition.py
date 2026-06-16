@@ -302,6 +302,26 @@ def decomposition_to_build123d(decomposition: dict[str, Any], repair_overlap_mm:
     return "\n".join(lines) + "\n"
 
 
+def _built_as_for_part(part: dict[str, Any]) -> str:
+    primitive = part["primitive"]
+    if primitive in {"box", "box_filleted", "cylinder", "tube"}:
+        return primitive
+    if primitive in {"swept", "revolved"}:
+        return "cylinder"
+    return "unknown"
+
+
+def _realized_primitives(decomposition: dict[str, Any]) -> list[dict[str, str]]:
+    return [
+        {
+            "name": part["name"],
+            "declared": part["primitive"],
+            "built_as": _built_as_for_part(part),
+        }
+        for part in decomposition["subparts"]
+    ]
+
+
 def _post_validate(
     run_id: str,
     run_dir: Path,
@@ -325,6 +345,7 @@ def _post_validate(
     }
     report["connectivity"] = {"solid_count": _solid_count(run_dir)}
     report["smoothness"] = smooth
+    report["realized_primitives"] = _realized_primitives(decomposition)
     _write_json(run_dir / "validation_report.json", report)
     return report
 

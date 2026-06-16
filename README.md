@@ -2,6 +2,148 @@
 
 Local web-based AI CAD harness MVP using FastAPI, Next.js, and build123d.
 
+## Linux Quick Start
+
+아래 절차는 Linux에서 저장소를 받은 직후, 저장소 루트 기준으로 실행하는
+최소 시작 절차입니다.
+
+```bash
+cd codex-cad
+```
+
+필수 도구가 없다면 먼저 설치합니다. Python은 3.12를 권장하고, 프론트엔드는
+Node.js 22 계열을 권장합니다.
+
+```bash
+sudo apt update
+sudo apt install -y python3.12 python3.12-venv npm
+node --version
+npm --version
+```
+
+배포판 기본 `node`가 22보다 낮으면 NodeSource, nvm, asdf 같은 방식으로
+Node.js 22를 설치한 뒤 진행합니다. Docker Compose 경로는 `node:22-alpine`을
+사용합니다.
+
+Python 가상환경을 만들고 백엔드 의존성을 설치합니다.
+
+```bash
+python3.12 -m venv .venv
+. .venv/bin/activate
+pip install -r backend/requirements.txt
+```
+
+프론트엔드 의존성을 설치합니다.
+
+```bash
+cd frontend
+npm install
+cd ..
+```
+
+첫 번째 터미널에서 백엔드를 실행합니다.
+
+```bash
+. .venv/bin/activate
+cd backend
+uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+다른 터미널에서 백엔드 상태를 확인합니다.
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+두 번째 터미널에서 프론트엔드를 실행합니다.
+
+```bash
+cd frontend
+npm run dev
+```
+
+브라우저에서 `http://localhost:3000`을 엽니다. 백엔드 API는
+`http://localhost:8000`에서 동작합니다.
+
+백엔드 단위 테스트는 다음처럼 실행합니다.
+
+```bash
+. .venv/bin/activate
+python -m unittest discover backend
+```
+
+이미지 단독 mini-eval은 `cad_harness/eval/images/`에 평가 이미지를 넣고
+`cad_harness/eval/manifest.json`을 맞춘 뒤 실행합니다.
+
+```bash
+. .venv/bin/activate
+python cad_harness/eval/run_eval.py --manifest cad_harness/eval/manifest.json
+```
+
+eval은 `cad_harness/eval/results/` 아래에 JSON 결과와 PNG contact sheet를
+씁니다. 하나라도 실패하면 non-zero exit로 종료하므로 CI gate로 사용할 수
+있습니다.
+
+### Optional Docker Compose
+
+```bash
+docker compose up --build
+```
+
+Docker는 프론트엔드를 `http://localhost:3000`, 백엔드를
+`http://localhost:8000`에 띄웁니다. 로컬 Codex CLI 로그인이나 로컬 개발
+도구를 함께 쓸 때는 host에서 직접 실행하는 경로가 더 단순합니다.
+
+## Project Overview
+
+`codex-cad`는 로컬 CAD 생성 및 검증 하니스를 제공하는 프로젝트입니다.
+텍스트 프롬프트, 업로드한 reference, 이미지 단독 chat 요청을 받아
+재현 가능한 run 폴더를 만들고, 그 안에 생성된 build123d 코드, CAD export,
+검증 메타데이터, render 이미지, review 산출물을 저장합니다.
+
+주요 구성은 다음과 같습니다.
+
+- `backend/`: FastAPI API, prompt/spec parsing, 이미지 decomposition,
+  build123d 생성, validation, rendering, review, revision, project, export
+  workflow.
+- `frontend/`: run 생성, reference 기반 chat, render/STL 확인, 버전 비교,
+  project 관리를 위한 Next.js UI.
+- `cad_harness/`: 로컬 영속 데이터 디렉터리. run은
+  `cad_harness/runs/run_###`에 저장되고, session, project, profile, eval
+  결과도 이 아래에 저장됩니다.
+- `cad_harness/eval/`: 이미지 단독 batch mini-eval harness. 일반
+  chat/decomposition/generation 경로를 그대로 재사용하면서 route,
+  connectivity, 실제 primitive 품질, round part smoothness, retry, runtime을
+  평가합니다.
+
+일반적인 run 흐름은 다음과 같습니다.
+
+1. 사용자가 prompt, reference, 또는 이미지 단독 chat 요청을 보냅니다.
+2. 백엔드는 `design_spec.json` 또는 이미지 기반 `decomposition.json`을 만들거나
+   추론합니다.
+3. generator가 `model.py`를 쓰고 timeout이 걸린 로컬 프로세스로 실행합니다.
+4. STEP/STL export를 검증하고 PNG preview render를 생성합니다.
+5. report는 run 폴더에 저장되어 inspection, comparison, revision, readiness
+   check, project export에 사용됩니다.
+
+성공한 run에서 자주 보는 핵심 파일은 다음과 같습니다.
+
+```text
+cad_harness/runs/run_###/
+  design_spec.json
+  decomposition.json          # 이미지 decomposition run에만 존재
+  model.py
+  validation_report.json
+  run_metadata.json
+  exports/model.step
+  exports/model.stl
+  renders/iso.png
+```
+
+이 앱은 local-first 구조입니다. 생성 파일과 메타데이터는 `cad_harness/`
+아래 디스크에 남습니다. 외부 LLM 사용은 선택 사항이며 provider 환경변수를
+명시적으로 설정했을 때만 사용합니다.
+
 ## What works now
 
 - Manufacturing config JSON saved locally.
@@ -28,10 +170,11 @@ Local web-based AI CAD harness MVP using FastAPI, Next.js, and build123d.
 ## Local backend setup
 
 ```bash
-cd cad-web-harness/backend
+cd codex-cad
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
+cd backend
 uvicorn main:app --reload --port 8000
 ```
 
@@ -42,7 +185,7 @@ build123d currently requires Python 3.10 through 3.13. Use Python 3.12 for the l
 ## Local frontend setup
 
 ```bash
-cd cad-web-harness/frontend
+cd codex-cad/frontend
 npm install
 npm run dev
 ```
@@ -52,7 +195,7 @@ Open `http://localhost:3000`.
 ## Docker Compose
 
 ```bash
-cd cad-web-harness
+cd codex-cad
 docker compose up --build
 ```
 

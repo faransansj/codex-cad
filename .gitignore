@@ -25,6 +25,8 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+cad_harness/eval/results/
+
 .env
 .env.*
 !.env.example
