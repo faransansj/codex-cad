@@ -1,0 +1,52 @@
+{
+  "status": "success",
+  "selected_template": "freeform",
+  "part_type": "freeform",
+  "files": {
+    "step_exists": true,
+    "stl_exists": true,
+    "step_size_bytes": 5607,
+    "stl_size_bytes": 25084
+  },
+  "generated_files": {
+    "model_step": true,
+    "model_stl": true,
+    "full_model_step": false,
+    "full_model_stl": false,
+    "base_step": false,
+    "base_stl": false,
+    "lid_step": false,
+    "lid_stl": false,
+    "model_py": true
+  },
+  "parts": [],
+  "geometry": {
+    "stl_bounding_box_mm": [
+      40.0,
+      39.98756790161133,
+      60.0
+    ]
+  },
+  "warnings": [
+    "STL bounding box X dimension 40.00 mm differs from expected 0.00 mm.",
+    "STL bounding box Y dimension 39.99 mm differs from expected 0.00 mm.",
+    "STL bounding box Z dimension 60.00 mm differs from expected 0.00 mm."
+  ],
+  "errors": [],
+  "execution": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "",
+    "timeout_seconds": 60,
+    "timed_out": false
+  },
+  "run_id": "run_036",
+  "renders": {
+    "iso": "renders/iso.png",
+    "top": "renders/top.png",
+    "front": "renders/front.png",
+    "right": "renders/right.png"
+  },
+  "render_status": "success",
+  "render_warnings": []
+}

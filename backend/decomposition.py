@@ -84,20 +84,36 @@ def analyze_images(images: list[str]) -> tuple[dict[str, Any] | None, dict[str, 
     if len(images) > 1:
         prompt += "\nMultiple reference images are attached. Fuse views: side gives length/height; top/front give width."
     raw = provider.complete(prompt, images=images)
+    repair_attempts: list[dict[str, Any]] = []
     try:
         decomposition = validate_decomposition(extract_json_object(raw))
     except Exception as exc:
-        return None, {
-            "mode": "image_decomposition",
-            "fallback_used": True,
-            "fallback_reason": str(exc),
-            "raw_llm_output": raw,
-        }
+        repair_prompt = (
+            f"{STAGE_A_PROMPT}\n\n"
+            "The previous decomposition failed validation. Return JSON only with a corrected decomposition.\n"
+            f"Validation error: {exc}\n"
+            f"Previous output:\n{raw}"
+        )
+        try:
+            repaired_raw = provider.complete(repair_prompt, images=images)
+            repair_attempts.append({"attempt": 1, "validation_error": str(exc), "raw_output": repaired_raw})
+            decomposition = validate_decomposition(extract_json_object(repaired_raw))
+        except Exception as repair_exc:
+            if repair_attempts:
+                repair_attempts[-1]["repair_error"] = str(repair_exc)
+            return None, {
+                "mode": "image_decomposition",
+                "fallback_used": True,
+                "fallback_reason": str(repair_exc),
+                "raw_llm_output": raw,
+                "repair_attempts": repair_attempts,
+            }
     return decomposition, {
         "mode": "image_decomposition",
         "provider": provider.__class__.__name__,
         "fallback_used": False,
         "raw_llm_output": raw,
+        "repair_attempts": repair_attempts,
     }
 
 
@@ -134,6 +150,8 @@ def validate_decomposition(data: dict[str, Any]) -> dict[str, Any]:
         raise DecompositionError("overall.anchor.default_mm must be positive.")
     if not isinstance(anchor.get("reason"), str) or not anchor["reason"].strip():
         raise DecompositionError("overall.anchor.reason is required.")
+    if not isinstance(anchor.get("needs_user_confirmation"), bool):
+        raise DecompositionError("overall.anchor.needs_user_confirmation must be a boolean.")
     anchor["default_mm"] = default_mm
     overall["bbox_ratio"] = bbox_ratio
 
@@ -149,6 +167,7 @@ def validate_decomposition(data: dict[str, Any]) -> dict[str, Any]:
         raise DecompositionError("freeform route requires subparts.")
     names: set[str] = set()
     roots = 0
+    tiny_parts = 0
     for index, part in enumerate(subparts):
         if not isinstance(part, dict):
             raise DecompositionError(f"subparts[{index}] must be an object.")
@@ -160,6 +179,8 @@ def validate_decomposition(data: dict[str, Any]) -> dict[str, Any]:
             raise DecompositionError(f"unsupported primitive for {name}: {part.get('primitive')}")
         part["rel_center"] = _number_array(part.get("rel_center"), f"{name}.rel_center", 3, positive=False)
         part["rel_size"] = _number_array(part.get("rel_size"), f"{name}.rel_size", 3, positive=True)
+        if part["rel_size"][0] * part["rel_size"][1] * part["rel_size"][2] < 0.001:
+            tiny_parts += 1
         if part.get("attach_to") is None:
             roots += 1
             if part.get("min_overlap_mm") is not None:
@@ -176,6 +197,8 @@ def validate_decomposition(data: dict[str, Any]) -> dict[str, Any]:
             part["fillet_mm"] = fillet
     if roots != 1:
         raise DecompositionError("freeform decomposition must have exactly one root part.")
+    if tiny_parts > 8 or (len(subparts) > 12 and tiny_parts / len(subparts) > 0.5):
+        raise DecompositionError("decomposition has too many tiny decorative parts; consolidate them into functional subparts.")
     for part in subparts:
         parent = part.get("attach_to")
         if parent is not None and parent not in names:
@@ -225,6 +248,16 @@ def create_decomposition_run(
     _write_json(run_dir / "manufacturing_config.json", config)
     _write_json(run_dir / "design_spec.json", design_spec)
     _write_json(run_dir / "decomposition.json", decomposition)
+    if metadata and isinstance(metadata.get("decomposition_artifacts"), dict):
+        _write_json(run_dir / "decomposition_artifacts.json", metadata["decomposition_artifacts"])
+        raw_output = metadata["decomposition_artifacts"].get("raw_llm_output")
+        if raw_output:
+            (run_dir / "raw_decomposition_output.txt").write_text(str(raw_output), encoding="utf-8")
+        repair_attempts = metadata["decomposition_artifacts"].get("repair_attempts")
+        if repair_attempts:
+            _write_json(run_dir / "decomposition_repair_attempts.json", {"attempts": repair_attempts})
+    if metadata and metadata.get("fallback_reason"):
+        _write_json(run_dir / "decomposition_fallback.json", {"fallback_reason": metadata["fallback_reason"]})
     _write_json(
         run_dir / "run_metadata.json",
         {
@@ -235,6 +268,8 @@ def create_decomposition_run(
         },
     )
     _write_json(run_dir / "metadata.json", json.loads((run_dir / "run_metadata.json").read_text(encoding="utf-8")))
+    if metadata and isinstance(metadata.get("chat_decision"), dict):
+        _write_json(run_dir / "chat_decision.json", metadata["chat_decision"])
 
     attempts: list[dict[str, Any]] = []
     execution: dict[str, Any] = {}

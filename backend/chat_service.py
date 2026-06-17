@@ -9,19 +9,18 @@ from typing import Any
 
 from cad_runner import (
     HARNESS_ROOT,
-    create_run,
     create_run_from_spec,
     get_run_dir,
     load_config,
     read_run,
 )
-from decomposition import create_decomposition_run, image_only_spec_or_decomposition, rescale_decomposition_spec
+from decomposition import create_decomposition_run, image_only_spec_or_decomposition, rescale_decomposition_spec, validate_decomposition
 from llm_provider import provider_from_environment
 from freeform_runner import create_freeform_run
-from reference_manager import MAX_REFERENCE_FILE_SIZE_BYTES, sanitize_filename
+from reference_manager import MAX_REFERENCE_FILE_SIZE_BYTES, ReferenceValidationError, sanitize_filename
 from reviser import plan_revision
 from run_comparator import RunComparator
-from spec_builder import CAD_ASSISTANT_FEW_SHOTS, CAD_ASSISTANT_SYSTEM_PROMPT
+from spec_builder import CAD_ASSISTANT_FEW_SHOTS, CAD_ASSISTANT_SYSTEM_PROMPT, build_design_spec
 from spec_editor import DesignSpecEditor, SpecEditorError
 
 
@@ -63,13 +62,14 @@ def process_chat(request: Any) -> dict[str, Any]:
     messages.append(user_message)
     _write_messages(session_dir, session_id, messages)
 
-    decision, fallback_reason = _chat_decision(request.message, image_paths, active_run, messages)
+    decision, fallback_reason, decision_artifacts = _chat_decision(request.message, image_paths, active_run, messages)
     response = _execute_decision(
         decision,
         request.message,
         active_run,
         image_files,
         request.active_run_id,
+        decision_artifacts,
     )
     if fallback_reason:
         response.setdefault("warnings", []).append(fallback_reason)
@@ -87,6 +87,8 @@ def process_chat(request: Any) -> dict[str, Any]:
         "uncertainties": response.get("uncertainties", []),
         "warnings": response.get("warnings", []),
         "freeform_code": response.get("freeform_code"),
+        "selected_route": response.get("selected_route"),
+        "decision_artifacts": response.get("decision_artifacts"),
     }
     messages.append(assistant_message)
     _write_messages(session_dir, session_id, messages)
@@ -103,7 +105,7 @@ def _chat_decision(
     image_paths: list[Path],
     active_run: dict[str, Any] | None,
     messages: list[dict[str, Any]],
-) -> tuple[dict[str, Any], str | None]:
+) -> tuple[dict[str, Any], str | None, dict[str, Any]]:
     if image_paths and not message.strip() and active_run is None:
         mode, payload, artifacts = image_only_spec_or_decomposition(
             message or "Image-only CAD request.",
@@ -111,20 +113,24 @@ def _chat_decision(
             load_config(),
         )
         if mode == "freeform":
-            return {
+            decision = {
                 "intent": "decomposition_freeform",
+                "route": "decomposition",
                 "decomposition": payload,
                 "assumptions": payload.get("assumptions", []),
                 "uncertainties": payload.get("uncertainties", []),
-            }, artifacts.get("fallback_reason")
-        return {
+            }
+            return decision, artifacts.get("fallback_reason"), _decision_artifacts(None, decision, image_paths, artifacts)
+        decision = {
             "intent": "new_design",
+            "route": "template",
             "design_spec": payload,
             "spec_edits": None,
             "question": None,
             "assumptions": payload.get("assumptions", []),
             "uncertainties": payload.get("uncertainties", []),
-        }, artifacts.get("fallback_reason")
+        }
+        return decision, artifacts.get("fallback_reason"), _decision_artifacts(None, decision, image_paths, artifacts)
 
     provider = provider_from_environment()
     context = {
@@ -135,6 +141,11 @@ def _chat_decision(
         ],
         "user_message": message,
         "image_count": len(image_paths),
+        "routing_policy": {
+            "image_text": "Fuse images and text. Text dimensions override visual estimates.",
+            "active_run": "Use edit only for explicit modification requests; otherwise allow a new image-based design.",
+            "master_representation": "CAD templates/decomposition/freeform build123d, not mesh-first STL.",
+        },
     }
     prompt = (
         f"{CAD_ASSISTANT_SYSTEM_PROMPT}\n{CAD_ASSISTANT_FEW_SHOTS}\n\n"
@@ -145,10 +156,12 @@ def _chat_decision(
         try:
             retry = "\nPrevious response was invalid. Return valid JSON only." if attempt else ""
             raw = provider.complete(prompt + retry, images=[str(path) for path in image_paths] or None)
-            return _normalize_decision(_parse_json_object(raw), active_run is not None), None
+            decision = _normalize_decision(_parse_json_object(raw), active_run is not None, message, bool(image_paths))
+            return decision, None, _decision_artifacts(raw, decision, image_paths)
         except Exception as exc:
             errors.append(str(exc))
-    return _fallback_decision(message, active_run), f"LLM chat fallback used: {'; '.join(errors)}"
+    decision = _fallback_decision(message, active_run, bool(image_paths))
+    return decision, f"LLM chat fallback used: {'; '.join(errors)}", _decision_artifacts(None, decision, image_paths, {"errors": errors})
 
 
 def _execute_decision(
@@ -157,6 +170,7 @@ def _execute_decision(
     active_run: dict[str, Any] | None,
     image_files: list[dict[str, Any]],
     active_run_id: str | None,
+    decision_artifacts: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     intent = decision["intent"]
     common = {
@@ -164,6 +178,8 @@ def _execute_decision(
         "assumptions": decision.get("assumptions", []),
         "uncertainties": decision.get("uncertainties", []),
         "warnings": [],
+        "selected_route": decision.get("route") or _route_for_intent(intent),
+        "decision_artifacts": decision_artifacts,
     }
     if intent == "question":
         return {**common, "message": decision["question"]}
@@ -185,7 +201,14 @@ def _execute_decision(
             message or "Image-only CAD request.",
             references=reference_metadata or None,
             reference_files=[(item["filename"], item["data"]) for item in image_files] or None,
-            metadata={"creation_mode": "chat", "chat_intent": "image_decomposition"},
+            metadata={
+                "creation_mode": "chat",
+                "chat_intent": "image_decomposition",
+                "selected_route": common["selected_route"],
+                "chat_decision": decision_artifacts,
+                "decomposition_artifacts": decision_artifacts,
+                "fallback_reason": (decision_artifacts or {}).get("fallback_reason"),
+            },
         )
         run = read_run(result["run_id"])
         if result["validation_report"]["status"] != "success":
@@ -218,6 +241,12 @@ def _execute_decision(
             decision.get("assumptions", []),
             decision.get("uncertainties", []),
             repair=repair,
+            metadata={
+                "creation_mode": "chat",
+                "chat_intent": "freeform",
+                "selected_route": common["selected_route"],
+                "chat_decision": decision_artifacts,
+            },
         )
         run = read_run(result["run_id"])
         if result["validation_report"]["status"] != "success":
@@ -260,16 +289,29 @@ def _execute_decision(
             copy.deepcopy(design_spec),
             load_config(),
             message,
-            metadata={"creation_mode": "chat", "chat_intent": "new_design"},
+            metadata={
+                "creation_mode": "chat",
+                "chat_intent": "new_design",
+                "selected_route": common["selected_route"],
+                "chat_decision": decision_artifacts,
+            },
             references=reference_metadata or None,
             reference_files=reference_payloads or None,
         )
     else:
-        result = create_run(
-            message,
+        fallback_spec = build_design_spec(message or "Image-based CAD request.", load_config(), mode="rule_based")
+        result = create_run_from_spec(
+            fallback_spec,
+            load_config(),
+            message or "Image-based CAD request.",
+            metadata={
+                "creation_mode": "chat",
+                "chat_intent": "rule_based_fallback",
+                "selected_route": common["selected_route"],
+                "chat_decision": decision_artifacts,
+            },
             references=reference_metadata or None,
             reference_files=reference_payloads or None,
-            spec_builder_mode="rule_based",
         )
     run = read_run(result["run_id"])
     return {
@@ -362,9 +404,10 @@ def _create_edited_run(
     }
 
 
-def _fallback_decision(message: str, active_run: dict[str, Any] | None) -> dict[str, Any]:
+def _fallback_decision(message: str, active_run: dict[str, Any] | None, has_images: bool = False) -> dict[str, Any]:
     return {
-        "intent": "edit" if active_run else "new_design",
+        "intent": "edit" if active_run and _looks_like_edit(message) and not has_images else "new_design",
+        "route": "edit" if active_run and _looks_like_edit(message) and not has_images else "template",
         "design_spec": None,
         "spec_edits": None,
         "question": None,
@@ -373,7 +416,7 @@ def _fallback_decision(message: str, active_run: dict[str, Any] | None) -> dict[
     }
 
 
-def _normalize_decision(parsed: dict[str, Any], has_active_run: bool) -> dict[str, Any]:
+def _normalize_decision(parsed: dict[str, Any], has_active_run: bool, message: str = "", has_images: bool = False) -> dict[str, Any]:
     intent = parsed.get("intent")
     if intent not in {"new_design", "edit", "freeform", "question", "decomposition_freeform"}:
         raise ChatError("Invalid chat intent.")
@@ -382,6 +425,8 @@ def _normalize_decision(parsed: dict[str, Any], has_active_run: bool) -> dict[st
     if intent == "edit":
         if not has_active_run:
             raise ChatError("edit intent requires an active run.")
+        if not _looks_like_edit(message) and has_images:
+            raise ChatError("edit intent with images requires an explicit edit instruction.")
         edits = parsed.get("spec_edits")
         if not isinstance(edits, list) or not edits:
             raise ChatError("edit intent requires spec_edits.")
@@ -394,9 +439,74 @@ def _normalize_decision(parsed: dict[str, Any], has_active_run: bool) -> dict[st
         raise ChatError("freeform intent requires build123d_code.")
     if intent == "decomposition_freeform" and not isinstance(parsed.get("decomposition"), dict):
         raise ChatError("decomposition_freeform intent requires decomposition.")
+    if intent == "decomposition_freeform":
+        parsed["decomposition"] = validate_decomposition(parsed["decomposition"])
     parsed["assumptions"] = _string_list(parsed.get("assumptions"))
     parsed["uncertainties"] = _string_list(parsed.get("uncertainties"))
+    parsed["route"] = parsed.get("route") if parsed.get("route") in {"template", "decomposition", "freeform", "edit", "question"} else _route_for_intent(intent)
+    if isinstance(parsed.get("design_spec"), dict):
+        parsed["design_spec"].setdefault("source_mode", "image_text" if has_images and message.strip() else ("image" if has_images else "text"))
+        parsed["design_spec"].setdefault("assumptions", parsed["assumptions"])
+        parsed["design_spec"].setdefault("uncertainties", parsed["uncertainties"])
+        parsed["design_spec"].setdefault("reference_hints", parsed.get("reference_hints") or {})
     return parsed
+
+
+def _route_for_intent(intent: str) -> str:
+    return {
+        "new_design": "template",
+        "decomposition_freeform": "decomposition",
+        "freeform": "freeform",
+        "edit": "edit",
+        "question": "question",
+    }.get(intent, "question")
+
+
+def _looks_like_edit(message: str) -> bool:
+    text = message.lower()
+    edit_terms = [
+        "edit",
+        "modify",
+        "change",
+        "update",
+        "revise",
+        "increase",
+        "decrease",
+        "make it",
+        "키워",
+        "줄여",
+        "바꿔",
+        "수정",
+        "변경",
+        "두껍",
+        "얇",
+        "추가",
+        "삭제",
+    ]
+    new_terms = ["new", "새", "새로", "다른", "from this image", "이 사진으로 새"]
+    return any(term in text for term in edit_terms) and not any(term in text for term in new_terms)
+
+
+def _decision_artifacts(
+    raw_output: str | None,
+    decision: dict[str, Any],
+    image_paths: list[Path],
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return {
+        "created_at": _now(),
+        "raw_llm_output": raw_output,
+        "normalized_decision": {
+            key: value
+            for key, value in decision.items()
+            if key not in {"build123d_code"}
+        },
+        "assumptions": decision.get("assumptions", []),
+        "uncertainties": decision.get("uncertainties", []),
+        "image_filenames": [path.name for path in image_paths],
+        "selected_route": decision.get("route") or _route_for_intent(decision.get("intent", "")),
+        **(extra or {}),
+    }
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:
@@ -420,7 +530,10 @@ def _save_images(session_dir: Path, turn_number: int, images: list[Any]) -> tupl
     files: list[dict[str, Any]] = []
     paths: list[Path] = []
     for image in images:
-        filename = sanitize_filename(image.filename)
+        try:
+            filename = sanitize_filename(image.filename)
+        except ReferenceValidationError as exc:
+            raise ChatError(str(exc)) from exc
         if Path(filename).suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
             raise ChatError(f"Unsupported chat image: {filename}")
         try:

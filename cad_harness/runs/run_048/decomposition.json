@@ -1,0 +1,62 @@
+{
+  "object_class": "test_object",
+  "route": "freeform",
+  "part_type_hint": null,
+  "overall": {
+    "bbox_ratio": [
+      4.0,
+      1.0,
+      1.0
+    ],
+    "symmetry": "bilateral_x",
+    "anchor": {
+      "axis": "x",
+      "default_mm": 40.0,
+      "needs_user_confirmation": true,
+      "reason": "No scale in image; 40mm default for test."
+    }
+  },
+  "subparts": [
+    {
+      "name": "body",
+      "primitive": "box_filleted",
+      "rel_center": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rel_size": [
+        0.5,
+        0.8,
+        0.8
+      ],
+      "fillet_mm": 1.0,
+      "attach_to": null,
+      "min_overlap_mm": null,
+      "features": []
+    },
+    {
+      "name": "barrel",
+      "primitive": "cylinder",
+      "rel_center": [
+        0.25,
+        0.0,
+        0.0
+      ],
+      "rel_size": [
+        0.5,
+        0.2,
+        0.2
+      ],
+      "attach_to": "body",
+      "min_overlap_mm": 2.0,
+      "features": []
+    }
+  ],
+  "assumptions": [
+    "Cylinder stays round."
+  ],
+  "uncertainties": [
+    "Depth estimated."
+  ]
+}

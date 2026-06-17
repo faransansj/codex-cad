@@ -18,11 +18,14 @@ class FakeProvider:
         return json.dumps(self.response)
 
 
-def request(message="Make an enclosure", active_run_id=None):
+ONE_PIXEL_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="
+
+
+def request(message="Make an enclosure", active_run_id=None, images=None):
     return SimpleNamespace(
         session_id="session_001",
         message=message,
-        images=[],
+        images=images or [],
         active_run_id=active_run_id,
     )
 
@@ -130,6 +133,48 @@ class ChatServiceTests(unittest.TestCase):
                 )
             self.assertEqual(response["message"]["source_run_id"], "run_010")
             self.assertEqual(response["message"]["run_id"], "run_011")
+
+    def test_active_run_with_new_image_request_is_not_edit(self):
+        decision = {
+            "intent": "new_design",
+            "route": "template",
+            "design_spec": {
+                "part_type": "simple_bracket",
+                "requirements": {"base_size_mm": [70, 30, 5], "vertical_size_mm": [70, 35, 5]},
+            },
+            "spec_edits": None,
+            "question": None,
+            "assumptions": ["Active run ignored because this is a new image design."],
+            "uncertainties": [],
+        }
+        source = {"run_id": "run_010", "design_spec": {"part_type": "electronics_enclosure"}}
+        image = SimpleNamespace(filename="bracket.png", content_base64=ONE_PIXEL_PNG, content_type="image/png")
+        with tempfile.TemporaryDirectory() as root:
+            session_root = Path(root) / "sessions"
+            with (
+                patch.object(chat_service, "SESSIONS_ROOT", session_root),
+                patch.object(chat_service, "provider_from_environment", return_value=FakeProvider(decision)),
+                patch.object(chat_service, "_read_active_run", return_value=source),
+                patch.object(chat_service, "load_config", return_value={}),
+                patch.object(chat_service, "create_run_from_spec", return_value={"run_id": "run_200"}) as create_run,
+                patch.object(chat_service, "read_run", return_value={"run_id": "run_200"}),
+            ):
+                response = chat_service.process_chat(
+                    request("이 사진으로 새 브래킷을 만들어줘", active_run_id="run_010", images=[image])
+                )
+            self.assertEqual(response["message"]["selected_route"], "template")
+            self.assertEqual(response["message"]["run_id"], "run_200")
+            kwargs = create_run.call_args.kwargs
+            self.assertEqual(kwargs["reference_files"][0][0], "bracket.png")
+            self.assertEqual(kwargs["metadata"]["selected_route"], "template")
+            self.assertEqual(kwargs["metadata"]["chat_decision"]["image_filenames"], ["bracket.png"])
+
+    def test_image_validation_rejects_invalid_extension(self):
+        image = SimpleNamespace(filename="bad.gif", content_base64=ONE_PIXEL_PNG, content_type="image/gif")
+        with tempfile.TemporaryDirectory() as root:
+            with patch.object(chat_service, "SESSIONS_ROOT", Path(root) / "sessions"):
+                with self.assertRaises(chat_service.ChatError):
+                    chat_service.process_chat(request("", images=[image]))
 
 
 if __name__ == "__main__":

@@ -18,20 +18,24 @@ SCREW_CLEARANCE_KEYS = {
 
 SUPPORTED_PART_TYPES = {"electronics_enclosure", "pcb_mounting_plate", "simple_bracket"}
 ARTIFACTS_KEY = "_spec_builder_artifacts"
-CAD_ASSISTANT_SYSTEM_PROMPT = """You are a CAD design assistant. You convert user text and reference images into
+CAD_ASSISTANT_SYSTEM_PROMPT = """You are a CAD-native design assistant. You convert user text and reference images into
 either (a) a design_spec JSON for a known template, (b) spec_edits JSON against
-the current design_spec, (c) a freeform build123d script, or (d) a clarifying
-question when a critical dimension is unknown.
+the current design_spec, (c) a decomposition/freeform route for visually complex
+objects, (d) a freeform build123d script only when templates do not fit, or
+(e) a clarifying question when a critical dimension is unknown.
 
 Always respond with ONLY a JSON object, no markdown:
 {
-  "intent": "new_design" | "edit" | "freeform" | "question",
+  "intent": "new_design" | "edit" | "freeform" | "decomposition_freeform" | "question",
   "design_spec": {...} | null,
+  "route": "template" | "decomposition" | "freeform" | "edit" | "question",
   "spec_edits": [{"path": "...", "value": ...}] | null,
+  "decomposition": {...} | null,
   "build123d_code": "..." | null,
   "question": "..." | null,
   "assumptions": ["..."],
-  "uncertainties": ["..."]
+  "uncertainties": ["..."],
+  "reference_hints": {...}
 }
 
 Rules:
@@ -40,32 +44,60 @@ Rules:
   labeled assumption.
 - Prefer templates (electronics_enclosure, pcb_mounting_plate, simple_bracket)
   over freeform when the shape fits.
+- For image+text inputs, text dimensions, constraints, material, output format,
+  and edit instructions override visual estimates. Fuse both sources and say
+  which assumptions came from the image.
+- If there is an active run, return edit only when the user clearly asks to
+  modify that run. If the user attaches images and asks for a new object, return
+  new_design, decomposition_freeform, freeform, or question.
+- Use decomposition/freeform for visually complex objects that are not template
+  compatible. Do not make STL/mesh the master representation.
+- Preserve traceability in assumptions, uncertainties, reference_hints, and the
+  selected route.
 - For edits, change only what the user asked; never silently alter other fields.
 - Freeform code: imports only build123d and math; final solid assigned to
-  result; no I/O.
+  result; no file I/O, network calls, subprocess calls, environment access, or
+  hidden side effects.
 """
 
 CAD_ASSISTANT_FEW_SHOTS = """
 Example 1
 User: ESP32 케이스 만들어줘. 외형 80x50x25mm, 벽 2mm, 모서리 M3 구멍 4개, 앞면에 USB-C 컷아웃.
-Assistant: {"intent":"new_design","design_spec":{"part_type":"electronics_enclosure","requirements":{"outer_size_mm":[80,50,25],"wall_thickness_mm":2,"mounting_holes":{"count":4,"diameter_mm":3.2,"corner_offset_mm":5},"cutouts":[{"type":"usb_c","face":"front","size_mm":[12,6],"offset_mm":[0,8]}],"lid":{"enabled":true,"thickness_mm":2}}},"spec_edits":null,"build123d_code":null,"question":null,"assumptions":["USB-C cutout size defaulted to 12x6 mm","M3 clearance hole = 3.2 mm"],"uncertainties":["USB-C cutout vertical offset depends on actual PCB position"]}
+Assistant: {"intent":"new_design","route":"template","design_spec":{"part_type":"electronics_enclosure","requirements":{"outer_size_mm":[80,50,25],"wall_thickness_mm":2,"mounting_holes":{"count":4,"diameter_mm":3.2,"corner_offset_mm":5},"cutouts":[{"type":"usb_c","face":"front","size_mm":[12,6],"offset_mm":[0,8]}],"lid":{"enabled":true,"thickness_mm":2}}},"spec_edits":null,"decomposition":null,"build123d_code":null,"question":null,"assumptions":["USB-C cutout size defaulted to 12x6 mm","M3 clearance hole = 3.2 mm"],"uncertainties":["USB-C cutout vertical offset depends on actual PCB position"],"reference_hints":{}}
 
 Example 2
 User: [front-view photo of a sensor case] 이 케이스랑 비슷하게 만들어줘. 가로는 60mm야.
-Assistant: {"intent":"new_design","design_spec":{"part_type":"electronics_enclosure","requirements":{"outer_size_mm":[60,42,20],"wall_thickness_mm":2,"corner_radius_mm":3,"lid":{"enabled":true,"thickness_mm":2}}},"spec_edits":null,"build123d_code":null,"question":null,"assumptions":["Depth 42mm and height 20mm estimated from image aspect ratio scaled by user-given width 60mm","Corner radius ~3mm from visual rounding"],"uncertainties":["outer_size_mm depth/height are estimates — confirm before manufacturing"]}
+Assistant: {"intent":"question","route":"question","design_spec":null,"spec_edits":null,"decomposition":null,"build123d_code":null,"question":"가로 60mm는 확인했습니다. 사진만으로 깊이와 높이를 정확히 정할 수 없습니다. 깊이와 높이(mm)를 알려주시겠어요, 아니면 추정값으로 초안을 만들까요?","assumptions":[],"uncertainties":["Image has width only; depth and height lack reliable scale"],"reference_hints":{"known_width_mm":60}}
 
 Example 3
-Context: current design_spec has mounting_holes.diameter_mm = 3.2.
-User: 구멍을 5mm로 키우고 벽은 2.4mm로.
-Assistant: {"intent":"edit","design_spec":null,"spec_edits":[{"path":"requirements.mounting_holes.diameter_mm","value":5.0},{"path":"requirements.wall_thickness_mm","value":2.4}],"build123d_code":null,"question":null,"assumptions":[],"uncertainties":[]}
+User: [front-view photo of a sensor case] 이 케이스랑 비슷하게 만들어줘. 외형은 60x42x20mm, 벽 2mm야.
+Assistant: {"intent":"new_design","route":"template","design_spec":{"part_type":"electronics_enclosure","source_mode":"image_text","requirements":{"outer_size_mm":[60,42,20],"wall_thickness_mm":2,"corner_radius_mm":3,"lid":{"enabled":true,"thickness_mm":2}},"reference_hints":{"image_role":"visual_reference"}},"spec_edits":null,"decomposition":null,"build123d_code":null,"question":null,"assumptions":["Visual image used for rounded box style only; text dimensions override image estimates"],"uncertainties":["Mounting hole positions not specified"],"reference_hints":{"image_role":"visual_reference"}}
 
 Example 4
-User: 지름 40mm, 높이 60mm 원통에 위쪽 30mm만 M3 나사 박을 수 있는 보스 3개를 120도 간격으로 붙여줘.
-Assistant: {"intent":"freeform","design_spec":null,"spec_edits":null,"build123d_code":"from build123d import *\\nimport math\\n\\nbody = Cylinder(radius=20, height=60)\\nbosses = []\\nfor i in range(3):\\n    a = math.radians(120 * i)\\n    boss = Pos(22 * math.cos(a), 22 * math.sin(a), 15) * Cylinder(radius=4, height=30)\\n    hole = Pos(22 * math.cos(a), 22 * math.sin(a), 15) * Cylinder(radius=1.25, height=30)\\n    bosses.append(boss - hole)\\nresult = body\\nfor b in bosses:\\n    result = result + b\\n","question":null,"assumptions":["M3 tap hole = 2.5mm diameter","Boss outer diameter 8mm"],"uncertainties":["Boss radial position assumed flush with cylinder wall"]}
+Context: current design_spec has mounting_holes.diameter_mm = 3.2.
+User: 구멍을 5mm로 키우고 벽은 2.4mm로.
+Assistant: {"intent":"edit","route":"edit","design_spec":null,"spec_edits":[{"path":"requirements.mounting_holes.diameter_mm","value":5.0},{"path":"requirements.wall_thickness_mm","value":2.4}],"decomposition":null,"build123d_code":null,"question":null,"assumptions":[],"uncertainties":[],"reference_hints":{}}
 
 Example 5
+Context: current design_spec exists.
+User: [new bracket photo] 이 사진으로 새 브래킷을 만들어줘. 베이스는 70x30x5mm.
+Assistant: {"intent":"new_design","route":"template","design_spec":{"part_type":"simple_bracket","source_mode":"image_text","requirements":{"base_size_mm":[70,30,5],"vertical_size_mm":[70,35,5],"thickness_mm":5,"corner_radius_mm":2,"mounting_holes":{"enabled":false}},"reference_hints":{"image_role":"new_design_reference"}},"spec_edits":null,"decomposition":null,"build123d_code":null,"question":null,"assumptions":["Active run ignored because the user asked for a new bracket","Vertical height assumed 35mm from visual proportion and should be confirmed"],"uncertainties":["Vertical plate height is estimated from the image"],"reference_hints":{"image_role":"new_design_reference"}}
+
+Example 6
 User: [hand sketch photo only, no numbers] 이거 만들어줘
-Assistant: {"intent":"question","design_spec":null,"spec_edits":null,"build123d_code":null,"question":"스케치 형상은 L자 브래킷으로 보입니다. 베이스 가로/세로/두께(mm)와 수직판 높이를 알려주시겠어요? 사진만으로는 치수를 정할 수 없습니다.","assumptions":[],"uncertainties":["All dimensions unknown — sketch has no scale"]}
+Assistant: {"intent":"question","route":"question","design_spec":null,"spec_edits":null,"decomposition":null,"build123d_code":null,"question":"스케치 형상은 L자 브래킷으로 보입니다. 베이스 가로/세로/두께(mm)와 수직판 높이를 알려주시겠어요? 사진만으로는 치수를 정할 수 없습니다.","assumptions":[],"uncertainties":["All dimensions unknown; sketch has no scale"],"reference_hints":{}}
+
+Example 7
+User: [complex toy vehicle photo] 사진처럼 만들어줘. 전체 길이는 120mm야.
+Assistant: {"intent":"decomposition_freeform","route":"decomposition","design_spec":null,"spec_edits":null,"decomposition":{"object_class":"toy_vehicle","route":"freeform","part_type_hint":null,"overall":{"bbox_ratio":[3.0,1.2,1.0],"symmetry":"bilateral_x","anchor":{"axis":"x","default_mm":120,"needs_user_confirmation":false,"reason":"User supplied overall length 120mm."}},"subparts":[{"name":"body","primitive":"box_filleted","rel_center":[0,0,0],"rel_size":[0.75,0.75,0.45],"fillet_mm":4,"attach_to":null,"min_overlap_mm":null,"features":[]},{"name":"cab","primitive":"box_filleted","rel_center":[0.15,0,0.28],"rel_size":[0.28,0.65,0.35],"fillet_mm":3,"attach_to":"body","min_overlap_mm":2,"features":[]},{"name":"front_wheel_axle","primitive":"cylinder","rel_center":[0.28,0,-0.25],"rel_size":[0.08,0.95,0.08],"attach_to":"body","min_overlap_mm":2,"features":[]},{"name":"rear_wheel_axle","primitive":"cylinder","rel_center":[-0.28,0,-0.25],"rel_size":[0.08,0.95,0.08],"attach_to":"body","min_overlap_mm":2,"features":[]}],"assumptions":["Wheels simplified as axle cylinders for CAD-native first pass"],"uncertainties":["Single image cannot confirm underside details"]},"build123d_code":null,"question":null,"assumptions":["Overall length supplied by text"],"uncertainties":["Underside and exact wheel profile are uncertain"],"reference_hints":{"known_length_mm":120}}
+
+Example 8
+User: [photo of rectangular PCB plate with four corner holes] 같은 기판 플레이트를 만들어줘. PCB는 70x45mm.
+Assistant: {"intent":"new_design","route":"template","design_spec":{"part_type":"pcb_mounting_plate","source_mode":"image_text","requirements":{"board_size_mm":[70,45],"thickness_mm":3,"corner_radius_mm":2,"mounting_holes":{"enabled":true,"count":4,"diameter_mm":3.2,"offset_from_edges_mm":5}},"reference_hints":{"template_match":"pcb_mounting_plate"}},"spec_edits":null,"decomposition":null,"build123d_code":null,"question":null,"assumptions":["Thickness defaulted to 3mm","Four corner holes inferred from image"],"uncertainties":["Hole diameter and offset should be confirmed before fabrication"],"reference_hints":{"template_match":"pcb_mounting_plate"}}
+
+Example 9
+User: 지름 40mm, 높이 60mm 원통에 위쪽 30mm만 M3 나사 박을 수 있는 보스 3개를 120도 간격으로 붙여줘.
+Assistant: {"intent":"freeform","route":"freeform","design_spec":null,"spec_edits":null,"decomposition":null,"build123d_code":"from build123d import *\\nimport math\\n\\nbody = Cylinder(radius=20, height=60)\\nbosses = []\\nfor i in range(3):\\n    a = math.radians(120 * i)\\n    boss = Pos(22 * math.cos(a), 22 * math.sin(a), 15) * Cylinder(radius=4, height=30)\\n    hole = Pos(22 * math.cos(a), 22 * math.sin(a), 15) * Cylinder(radius=1.25, height=30)\\n    bosses.append(boss - hole)\\nresult = body\\nfor b in bosses:\\n    result = result + b\\n","question":null,"assumptions":["M3 tap hole = 2.5mm diameter","Boss outer diameter 8mm"],"uncertainties":["Boss radial position assumed flush with cylinder wall"],"reference_hints":{}}
 """
 
 
@@ -159,6 +191,9 @@ class LLMSpecBuilder(BaseSpecBuilder):
         }
         try:
             parsed = _design_spec_from_llm_response(extract_json_object(raw_output))
+            raw_field_errors = unknown_requirement_field_errors(parsed)
+            if raw_field_errors:
+                raise SpecBuilderError("; ".join(raw_field_errors))
         except SpecBuilderError as exc:
             base_artifacts["errors"] = [str(exc)]
             raise SpecBuilderError(str(exc), base_artifacts) from exc
@@ -489,6 +524,7 @@ def validate_design_spec(spec: dict[str, Any]) -> tuple[bool, list[str], list[st
     if not isinstance(req, dict):
         errors.append("requirements must be an object.")
         return False, warnings, errors
+    _validate_unknown_requirement_fields(part_type, req, errors)
     if part_type == "electronics_enclosure":
         _require_array(req, "outer_size_mm", 3, errors)
         _require_positive(req, "wall_thickness_mm", errors)
@@ -510,6 +546,15 @@ def validate_design_spec(spec: dict[str, Any]) -> tuple[bool, list[str], list[st
     return not errors, warnings, errors
 
 
+def unknown_requirement_field_errors(spec: dict[str, Any]) -> list[str]:
+    part_type = spec.get("part_type")
+    req = spec.get("requirements")
+    errors: list[str] = []
+    if isinstance(req, dict):
+        _validate_unknown_requirement_fields(part_type, req, errors)
+    return errors
+
+
 def normalize_design_spec(
     spec: dict[str, Any],
     manufacturing_config: ManufacturingConfig,
@@ -526,6 +571,8 @@ def normalize_design_spec(
     out["unit"] = "mm"
     out["part_type"] = part_type
     out["requirements"] = _normalize_requirements(part_type, req, manufacturing_config)
+    source_mode = out.get("source_mode")
+    out["source_mode"] = source_mode if isinstance(source_mode, str) and source_mode.strip() else mode
     out.setdefault("constraints", {
         "manufacturing": f"{manufacturing_config.printer_profile.technology}_3D_printing",
         "avoid_supports": True,
@@ -534,6 +581,7 @@ def normalize_design_spec(
         out.setdefault("reference_hints", {}).update({"analysis_file": "reference_analysis.json"})
     out.setdefault("assumptions", [])
     out.setdefault("uncertainties", [])
+    out.setdefault("reference_hints", {})
     out["spec_builder"] = {
         "mode": mode,
         "provider": provider,
@@ -558,6 +606,10 @@ def _base_spec(
             "manufacturing": f"{manufacturing_config.printer_profile.technology}_3D_printing",
             "avoid_supports": True,
         },
+        "source_mode": "text",
+        "assumptions": [],
+        "uncertainties": [],
+        "reference_hints": {},
     }
 
 
@@ -803,3 +855,38 @@ def _validate_cutouts(req: dict[str, Any], warnings: list[str], errors: list[str
         size = cutout.get("size_mm")
         if isinstance(size, list) and [float(x) for x in size] == [12.0, 6.0]:
             warnings.append("USB-C cutout uses placeholder [12, 6] dimensions and should be confirmed.")
+
+
+def _validate_unknown_requirement_fields(part_type: Any, req: dict[str, Any], errors: list[str]) -> None:
+    allowed = {
+        "electronics_enclosure": {
+            "outer_size_mm",
+            "wall_thickness_mm",
+            "corner_radius_mm",
+            "lid",
+            "screw_bosses",
+            "mounting_holes",
+            "cutouts",
+        },
+        "pcb_mounting_plate": {
+            "outer_size_mm",
+            "board_size_mm",
+            "thickness_mm",
+            "corner_radius_mm",
+            "mounting_holes",
+        },
+        "simple_bracket": {
+            "base_size_mm",
+            "vertical_size_mm",
+            "thickness_mm",
+            "corner_radius_mm",
+            "mounting_holes",
+            "base_mounting_holes",
+            "vertical_mounting_holes",
+        },
+    }.get(part_type)
+    if not allowed:
+        return
+    unknown = sorted(str(key) for key in req if key not in allowed)
+    if unknown:
+        errors.append(f"Unsupported requirements for {part_type}: {', '.join(unknown)}")

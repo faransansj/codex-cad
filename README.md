@@ -97,7 +97,7 @@ Docker는 프론트엔드를 `http://localhost:3000`, 백엔드를
 ## Project Overview
 
 `codex-cad`는 로컬 CAD 생성 및 검증 하니스를 제공하는 프로젝트입니다.
-텍스트 프롬프트, 업로드한 reference, 이미지 단독 chat 요청을 받아
+텍스트 프롬프트, 업로드한 reference, 이미지+텍스트 chat 요청, 이미지 단독 chat 요청을 받아
 재현 가능한 run 폴더를 만들고, 그 안에 생성된 build123d 코드, CAD export,
 검증 메타데이터, render 이미지, review 산출물을 저장합니다.
 
@@ -118,12 +118,14 @@ Docker는 프론트엔드를 `http://localhost:3000`, 백엔드를
 
 일반적인 run 흐름은 다음과 같습니다.
 
-1. 사용자가 prompt, reference, 또는 이미지 단독 chat 요청을 보냅니다.
-2. 백엔드는 `design_spec.json` 또는 이미지 기반 `decomposition.json`을 만들거나
-   추론합니다.
-3. generator가 `model.py`를 쓰고 timeout이 걸린 로컬 프로세스로 실행합니다.
-4. STEP/STL export를 검증하고 PNG preview render를 생성합니다.
-5. report는 run 폴더에 저장되어 inspection, comparison, revision, readiness
+1. 사용자가 prompt, reference, 이미지+텍스트, 또는 이미지 단독 chat 요청을 보냅니다.
+2. 백엔드는 `template`, `decomposition`, `freeform`, `edit`, `question` 중 하나를 선택합니다.
+3. 가능한 경우 `electronics_enclosure`, `pcb_mounting_plate`, `simple_bracket`용
+   `design_spec.json`을 만들고, 복잡한 시각 객체는 `decomposition.json`으로 분해합니다.
+4. 템플릿이 맞지 않을 때만 제한된 build123d freeform 코드를 사용합니다.
+5. generator가 `model.py`를 쓰고 timeout이 걸린 로컬 프로세스로 실행합니다.
+6. STEP/STL export를 검증하고 PNG preview render를 생성합니다.
+7. report는 run 폴더에 저장되어 inspection, comparison, revision, readiness
    check, project export에 사용됩니다.
 
 성공한 run에서 자주 보는 핵심 파일은 다음과 같습니다.
@@ -132,7 +134,9 @@ Docker는 프론트엔드를 `http://localhost:3000`, 백엔드를
 cad_harness/runs/run_###/
   design_spec.json
   decomposition.json          # 이미지 decomposition run에만 존재
+  chat_decision.json          # chat route/raw decision trace가 있으면 존재
   model.py
+  freeform_repair_report.json # freeform run에 있으면 repair 요약
   validation_report.json
   run_metadata.json
   exports/model.step
@@ -143,6 +147,50 @@ cad_harness/runs/run_###/
 이 앱은 local-first 구조입니다. 생성 파일과 메타데이터는 `cad_harness/`
 아래 디스크에 남습니다. 외부 LLM 사용은 선택 사항이며 provider 환경변수를
 명시적으로 설정했을 때만 사용합니다.
+
+자세한 image+text CAD-native workflow는
+[`docs/image_text_to_cad_workflow.md`](docs/image_text_to_cad_workflow.md)를,
+현재 흐름 감사와 변경 지점은
+[`docs/image_text_to_cad_audit.md`](docs/image_text_to_cad_audit.md)를 참고하세요.
+
+## Image + Text CAD Workflow
+
+이 프로젝트는 generic image-to-mesh pipeline이 아닙니다. 이미지와 텍스트는
+CAD 의도를 추출하기 위한 입력이고, STEP/STL은 검증 가능한 CAD 생성 결과입니다.
+
+라우팅 정책:
+
+- `template`: `electronics_enclosure`, `pcb_mounting_plate`, `simple_bracket`에 맞는 경우.
+- `decomposition`: 복잡한 시각 객체를 이름 있는 subpart와 primitive로 분해하는 경우.
+- `freeform`: 템플릿이 맞지 않지만 build123d 코드로 안전하게 표현 가능한 경우.
+- `edit`: active run이 있고 사용자가 명확히 기존 run 수정을 요청한 경우.
+- `question`: scale, 주요 치수, 제조상 중요한 제약이 빠진 경우.
+
+`/api/chat` JSON 이미지 payload:
+
+```json
+{
+  "session_id": "session_001",
+  "message": "Make this enclosure 80x50x25mm with 2mm walls",
+  "active_run_id": null,
+  "images": [
+    {
+      "filename": "front.png",
+      "content_type": "image/png",
+      "content_base64": "..."
+    }
+  ]
+}
+```
+
+지원 확장자는 `.png`, `.jpg`, `.jpeg`, `.webp`입니다. 이미지+텍스트 입력에서는
+텍스트 치수가 시각 추정보다 우선합니다. scale이 없으면 질문하거나 명시적
+가정/불확실성으로 기록합니다.
+
+`/api/generate-with-references`는 multipart form data로 `prompt`,
+`reference_metadata_json`, `references`, `part_type_hint`, `spec_builder_mode`,
+`analyze_references`를 받습니다. 업로드된 reference는 run 폴더에 보존되고
+`references.json` 및 `design_spec.references`에 추적됩니다.
 
 ## What works now
 
@@ -356,6 +404,23 @@ Local command adapter example:
 export LLM_LOCAL_COMMAND="python local_reviewer.py"
 ```
 
+Codex CLI can be used through an existing ChatGPT/Codex login without setting
+`LLM_API_KEY`:
+
+```bash
+codex login
+export LLM_PROVIDER=codex_cli
+export CODEX_CLI_COMMAND=codex
+export CODEX_CLI_MODEL=gpt-5.1-codex-mini  # optional
+export LLM_TIMEOUT_SECONDS=180
+```
+
+The Codex CLI provider invokes `codex exec` in ephemeral, read-only mode and
+forwards every reference image with `--image`. Run the backend directly on the
+host so it can access the installed CLI and `~/.codex` login. A Docker backend
+needs the Codex binary and login directory explicitly mounted into the
+container, so host execution is the simpler supported setup.
+
 For a built-in smoke-test adapter:
 
 ```bash
@@ -378,6 +443,12 @@ The LLM builder uses the existing provider adapters in `backend/llm_provider.py`
 export LLM_LOCAL_COMMAND="python backend/mock_llm_spec_builder.py"
 # or set LLM_BASE_URL, LLM_API_KEY, and LLM_MODEL for an OpenAI-compatible endpoint.
 ```
+
+The LLM spec builder accepts optional image paths and sends them through a
+vision-capable OpenAI-compatible provider. Its system prompt includes template,
+edit, freeform, and clarification examples; the current builder stage accepts a
+`new_design` template response while preserving compatibility with the older
+direct design-spec JSON response.
 
 Preview a spec before creating CAD:
 
@@ -486,6 +557,43 @@ The frontend uses `POST /api/generate-with-references` (multipart/form-data) whe
 
 Reference geometry is **not** auto-applied to the CAD output yet. The system just stores and surfaces references so future LLM/vision work can interpret them.
 
+## Chat sessions
+
+`POST /api/chat` accepts a session-scoped CAD message and optionally creates a
+new run. Session history is stored at
+`cad_harness/sessions/{session_id}/messages.json`. Geometry-changing assistant
+messages include the new `run_id`; edits also include `source_run_id` and a
+saved comparison link.
+
+```json
+{
+  "session_id": "demo_session",
+  "message": "Create an 80x50x25 mm ESP32 enclosure",
+  "images": [
+    {
+      "filename": "reference.png",
+      "content_type": "image/png",
+      "content_base64": "..."
+    }
+  ],
+  "active_run_id": null
+}
+```
+
+For a revision, send the current run as `active_run_id`. Images support PNG,
+JPEG, and WebP and use the same 10 MB per-file limit as run references.
+
+The `/chat` page presents chat and 3D preview side-by-side. Run-producing
+assistant messages include render previews, version switching, STL/STEP
+downloads, and parent comparison context. The quick-edit panel is generated
+from the active run's editable spec schema and always creates a new run.
+
+Freeform responses are AST-validated before execution. Generated code may only
+import `build123d` and `math`, must assign `result`, and cannot perform file I/O,
+network, subprocess, dynamic execution, or builtin-introspection calls. The
+harness owns export and keeps each failed/repaired source attempt in the run
+folder.
+
 ## Reference analysis
 
 `references.json` is the **what was uploaded** record. `reference_analysis.json` is the **what we inferred from those uploads** record — it's a separate file so the raw uploads are never mutated by analysis. The analyzer reads:
@@ -544,7 +652,7 @@ The analyzer never invents dimensions from pixel sizes. Dimensions are recorded 
 
 ### Running analysis
 
-From the Run Detail page, use the **Reference Analysis** section: pick mode (Rule-based or LLM Vision placeholder), toggle **Apply hints to design_spec**, and click **Analyze References**.
+From the Run Detail page, use the **Reference Analysis** section: pick mode (Rule-based or LLM Vision), toggle **Apply hints to design_spec**, and click **Analyze References**. LLM Vision uses the OpenAI-compatible provider configured by `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL`; image files are sent as base64 data URLs. Invalid JSON is retried once, then analysis falls back to the rule-based analyzer.
 
 Or call the API directly:
 
@@ -1234,7 +1342,7 @@ If the source run has `reference_analysis.json`, `confirmed_dimensions.json`, `s
 
 ### Future plan
 
-- Multimodal LLM image analysis (`LLMVisionReferenceAnalyzer` placeholder is already wired in).
+- Chat-oriented multimodal design and revision flow.
 - LLM-backed spec suggestion generation (`LLMSpecSuggester` placeholder is wired but disabled).
 - Drawing/OCR dimension extraction.
 - More confident `design_spec` update suggestions backed by detected geometry.

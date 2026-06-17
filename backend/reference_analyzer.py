@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
+from llm_provider import provider_from_environment
 from reference_manager import read_references
 
 
@@ -293,25 +294,225 @@ class LLMVisionReferenceAnalyzer(BaseReferenceAnalyzer):
 
     def analyze(self, run_id: str, run_dir: Path) -> dict[str, Any]:
         references = read_references(run_dir)
-        message = (
-            "LLM vision reference analysis is not enabled yet. "
-            "Configure a multimodal provider or use rule_based mode."
+        if not references:
+            return _no_references_report(run_id, self.analysis_mode)
+
+        image_paths, input_warnings = _reference_image_paths(run_dir, references)
+        if not image_paths:
+            return self._fallback(
+                run_id,
+                run_dir,
+                input_warnings + ["No supported image reference was available for multimodal analysis."],
+                ["llm_vision_no_images"],
+            )
+
+        provider = provider_from_environment()
+        prompt = _vision_analysis_prompt(run_dir, references)
+        errors: list[str] = []
+        for attempt in range(2):
+            request_prompt = prompt
+            if attempt:
+                request_prompt += (
+                    "\n\nYour previous response was invalid. Return one valid JSON object only, "
+                    "using exactly the requested schema."
+                )
+            try:
+                raw_output = provider.complete(request_prompt, images=image_paths)
+                parsed = _extract_json_object(raw_output)
+                analysis = _normalize_llm_analysis(run_id, parsed, references)
+                analysis["warnings"] = _unique_preserving_order(
+                    input_warnings + list(provider.warnings) + analysis["warnings"]
+                )
+                return analysis
+            except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as exc:
+                errors.append(f"attempt {attempt + 1}: {exc}")
+
+        return self._fallback(
+            run_id,
+            run_dir,
+            input_warnings + list(provider.warnings) + ["LLM vision analysis failed; rule-based fallback was used."],
+            errors,
         )
-        return {
-            "run_id": run_id,
-            "analysis_mode": self.analysis_mode,
-            "summary": message,
-            "references_analyzed": [],
-            "global_hints": {
-                "suggested_part_type": None,
-                "confidence": 0.0,
-                "reason": message,
-            },
-            "design_spec_updates": {"safe_to_apply": False, "updates": []},
-            "warnings": [message],
-            "errors": ["llm_vision_not_implemented"],
-            "input_reference_count": len(references),
+
+    def _fallback(
+        self,
+        run_id: str,
+        run_dir: Path,
+        warnings: list[str],
+        errors: list[str],
+    ) -> dict[str, Any]:
+        report = RuleBasedReferenceAnalyzer().analyze(run_id, run_dir)
+        report["analysis_mode"] = "llm_vision_fallback_rule_based"
+        report["warnings"] = _unique_preserving_order(warnings + report.get("warnings", []))
+        report["errors"] = errors
+        return report
+
+
+def _reference_image_paths(
+    run_dir: Path,
+    references: list[dict[str, Any]],
+) -> tuple[list[str], list[str]]:
+    paths: list[str] = []
+    warnings: list[str] = []
+    refs_dir = (run_dir / "references").resolve()
+    for reference in references:
+        stored_name = Path(str(reference.get("stored_path") or "")).name
+        suffix = Path(stored_name).suffix.lower()
+        if suffix not in {".png", ".jpg", ".jpeg", ".webp"}:
+            warnings.append(f"Reference {reference.get('id') or stored_name} is not a supported vision image.")
+            continue
+        path = (refs_dir / stored_name).resolve()
+        if refs_dir not in path.parents or not path.is_file():
+            warnings.append(f"Reference file is not available on disk for {reference.get('id') or stored_name}.")
+            continue
+        paths.append(str(path))
+    return paths, warnings
+
+
+def _vision_analysis_prompt(run_dir: Path, references: list[dict[str, Any]]) -> str:
+    prompt_text = (run_dir / "prompt.txt").read_text(encoding="utf-8") if (run_dir / "prompt.txt").exists() else ""
+    design_spec = _read_json(run_dir / "design_spec.json")
+    metadata = [
+        {
+            "reference_id": ref.get("id"),
+            "filename": ref.get("filename"),
+            "type": ref.get("type"),
+            "view": ref.get("view"),
+            "role": ref.get("role"),
+            "label": ref.get("label"),
+            "description": ref.get("description"),
         }
+        for ref in references
+    ]
+    return (
+        "Analyze the supplied CAD reference images. Never infer exact millimeter dimensions from pixels "
+        "unless the prompt or visible annotation provides a scale. Return ONLY one JSON object with this schema:\n"
+        '{"summary":"...",'
+        '"references_analyzed":[{"reference_id":"ref_001","filename":"...",'
+        '"type":"image","view":"unknown","role":"visual_reference","status":"analyzed",'
+        '"detected_features":[{"feature":"...","confidence":0.0,"evidence":"...",'
+        '"status":"inferred_from_image"}],"dimension_hints":[{"target":"outer_size_mm",'
+        '"value":null,"unit":"mm","status":"requires_user_confirmation","reason":"..."}],"warnings":[]}],'
+        '"global_hints":{"suggested_part_type":"electronics_enclosure|pcb_mounting_plate|simple_bracket|null",'
+        '"confidence":0.0,"reason":"..."},'
+        '"design_spec_updates":{"safe_to_apply":false,"updates":[]},"warnings":[],"errors":[]}\n'
+        f"User prompt: {prompt_text}\n"
+        f"Current design_spec: {json.dumps(design_spec, ensure_ascii=False)}\n"
+        f"Reference metadata in image order: {json.dumps(metadata, ensure_ascii=False)}"
+    )
+
+
+def _extract_json_object(raw_output: str) -> dict[str, Any]:
+    text = raw_output.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        text = "\n".join(lines).strip()
+    parsed = json.loads(text)
+    if not isinstance(parsed, dict):
+        raise ValueError("LLM vision response must be a JSON object.")
+    return parsed
+
+
+def _normalize_llm_analysis(
+    run_id: str,
+    parsed: dict[str, Any],
+    references: list[dict[str, Any]],
+) -> dict[str, Any]:
+    entries = parsed.get("references_analyzed")
+    global_hints = parsed.get("global_hints")
+    design_spec_updates = parsed.get("design_spec_updates")
+    if not isinstance(parsed.get("summary"), str) or not isinstance(entries, list):
+        raise ValueError("LLM vision response is missing summary or references_analyzed.")
+    if not isinstance(global_hints, dict) or not isinstance(design_spec_updates, dict):
+        raise ValueError("LLM vision response is missing global_hints or design_spec_updates.")
+
+    known_references = {str(ref.get("id")): ref for ref in references}
+    normalized_entries: list[dict[str, Any]] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError("Each references_analyzed entry must be an object.")
+        reference_id = str(entry.get("reference_id") or "")
+        if reference_id not in known_references:
+            raise ValueError(f"Unknown reference_id in LLM vision response: {reference_id or '(empty)'}")
+        metadata = known_references[reference_id]
+        features = entry.get("detected_features", [])
+        dimensions = entry.get("dimension_hints", [])
+        warnings = entry.get("warnings", [])
+        if not isinstance(features, list) or not isinstance(dimensions, list) or not isinstance(warnings, list):
+            raise ValueError(f"Invalid list fields for reference {reference_id}.")
+        normalized_entries.append(
+            {
+                "reference_id": reference_id,
+                "filename": str(metadata.get("filename") or entry.get("filename") or ""),
+                "type": str(metadata.get("type") or entry.get("type") or "unknown"),
+                "view": str(metadata.get("view") or entry.get("view") or "unknown"),
+                "role": str(metadata.get("role") or entry.get("role") or "unknown"),
+                "status": str(entry.get("status") or "analyzed"),
+                "detected_features": [_normalize_feature(feature) for feature in features],
+                "dimension_hints": [_normalize_dimension_hint(hint) for hint in dimensions],
+                "warnings": [str(warning) for warning in warnings],
+            }
+        )
+
+    confidence = global_hints.get("confidence", 0.0)
+    try:
+        confidence = max(0.0, min(1.0, float(confidence)))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("global_hints.confidence must be numeric.") from exc
+    return {
+        "run_id": run_id,
+        "analysis_mode": "llm_vision",
+        "summary": parsed["summary"].strip(),
+        "references_analyzed": normalized_entries,
+        "global_hints": {
+            "suggested_part_type": global_hints.get("suggested_part_type"),
+            "confidence": confidence,
+            "reason": str(global_hints.get("reason") or ""),
+        },
+        "design_spec_updates": {
+            "safe_to_apply": bool(design_spec_updates.get("safe_to_apply", False)),
+            "updates": design_spec_updates.get("updates", [])
+            if isinstance(design_spec_updates.get("updates", []), list)
+            else [],
+        },
+        "warnings": [str(item) for item in parsed.get("warnings", [])]
+        if isinstance(parsed.get("warnings", []), list)
+        else [],
+        "errors": [str(item) for item in parsed.get("errors", [])]
+        if isinstance(parsed.get("errors", []), list)
+        else [],
+    }
+
+
+def _normalize_feature(feature: Any) -> dict[str, Any]:
+    if not isinstance(feature, dict) or not str(feature.get("feature") or "").strip():
+        raise ValueError("Detected features must be objects with a feature name.")
+    try:
+        confidence = max(0.0, min(1.0, float(feature.get("confidence", 0.0))))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Feature confidence must be numeric.") from exc
+    return {
+        "feature": str(feature["feature"]),
+        "confidence": confidence,
+        "evidence": str(feature.get("evidence") or ""),
+        "status": str(feature.get("status") or "inferred_from_image"),
+    }
+
+
+def _normalize_dimension_hint(hint: Any) -> dict[str, Any]:
+    if not isinstance(hint, dict) or not str(hint.get("target") or "").strip():
+        raise ValueError("Dimension hints must be objects with a target.")
+    return {
+        "target": str(hint["target"]),
+        "value": hint.get("value"),
+        "unit": str(hint.get("unit") or "mm"),
+        "status": str(hint.get("status") or "requires_user_confirmation"),
+        "reason": str(hint.get("reason") or ""),
+    }
 
 
 def _no_references_report(run_id: str, mode: str) -> dict[str, Any]:

@@ -1,0 +1,14 @@
+{
+  "run_id": "run_034",
+  "mode": "rule_based",
+  "provider": null,
+  "fallback_used": false,
+  "fallback_reason": null,
+  "validation_status": "valid",
+  "warnings": [],
+  "errors": [],
+  "assumptions": [],
+  "uncertainties": [],
+  "prompt_excerpt": "Create a simple bracket, base 40x30x4 mm and vertical plate 40x25x4 mm",
+  "created_at": "2026-06-12T20:56:39.181351+00:00"
+}

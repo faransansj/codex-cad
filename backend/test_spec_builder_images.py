@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from schemas import ManufacturingConfig
-from spec_builder import CAD_ASSISTANT_FEW_SHOTS, LLMSpecBuilder
+from spec_builder import CAD_ASSISTANT_FEW_SHOTS, LLMSpecBuilder, SpecBuilderError
 
 
 class FakeProvider:
@@ -55,6 +55,8 @@ class LLMSpecBuilderImageTests(unittest.TestCase):
         self.assertIn(CAD_ASSISTANT_FEW_SHOTS.strip()[:40], provider.prompt)
         self.assertEqual(spec["part_type"], "electronics_enclosure")
         self.assertEqual(spec["assumptions"], ["Image used as shape reference."])
+        self.assertEqual(spec["source_mode"], "llm")
+        self.assertIn("reference_hints", spec)
 
     def test_legacy_direct_spec_response_remains_supported(self):
         provider = FakeProvider(
@@ -73,6 +75,26 @@ class LLMSpecBuilderImageTests(unittest.TestCase):
         with patch("spec_builder.provider_from_environment", return_value=provider):
             spec = LLMSpecBuilder().build("Make a PCB plate.", ManufacturingConfig())
         self.assertEqual(spec["part_type"], "pcb_mounting_plate")
+
+    def test_unknown_template_requirement_field_is_rejected(self):
+        provider = FakeProvider(
+            {
+                "intent": "new_design",
+                "design_spec": {
+                    "part_type": "electronics_enclosure",
+                    "requirements": {
+                        "outer_size_mm": [80, 50, 25],
+                        "wall_thickness_mm": 2,
+                        "mystery_pixel_scale": 123,
+                    },
+                },
+                "assumptions": [],
+                "uncertainties": [],
+            }
+        )
+        with patch("spec_builder.provider_from_environment", return_value=provider):
+            with self.assertRaises(SpecBuilderError):
+                LLMSpecBuilder().build("Make a case.", ManufacturingConfig())
 
 
 if __name__ == "__main__":

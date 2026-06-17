@@ -1,0 +1,10 @@
+{
+  "project_name": "freeform_model",
+  "unit": "mm",
+  "part_type": "freeform",
+  "requirements": {},
+  "assumptions": [
+    "Cube dimensions are 20mm x 20mm x 20mm"
+  ],
+  "uncertainties": []
+}

@@ -1,0 +1,10 @@
+{
+  "run_id": "run_045",
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "failed",
+      "stderr": "Traceback (most recent call last):\n  File \"/home/midori/Develop/codex-cad/cad_harness/runs/run_045/model.py\", line 1, in <module>\n    from build123d import *\nModuleNotFoundError: No module named 'build123d'\n"
+    }
+  ]
+}

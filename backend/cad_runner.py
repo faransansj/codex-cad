@@ -241,6 +241,8 @@ def create_run_from_spec(
             **(metadata or {}),
         },
     )
+    if metadata and isinstance(metadata.get("chat_decision"), dict):
+        _write_json(run_dir / "chat_decision.json", metadata["chat_decision"])
     _write_json(run_dir / "metadata.json", json.loads((run_dir / "run_metadata.json").read_text(encoding="utf-8")))
 
     if not template:
@@ -475,6 +477,8 @@ def read_run(run_id: str) -> dict[str, Any]:
     result["has_spec_builder_report"] = spec_builder_report is not None
     result["spec_builder_mode"] = spec_builder_report.get("mode") if spec_builder_report else None
     result["spec_builder_fallback_used"] = spec_builder_report.get("fallback_used") if spec_builder_report else None
+    result["chat_decision"] = _read_json_or_none(run_dir / "chat_decision.json")
+    result["decomposition"] = _read_json_or_none(run_dir / "decomposition.json")
     return result
 
 

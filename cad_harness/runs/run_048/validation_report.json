@@ -1,0 +1,62 @@
+{
+  "status": "success",
+  "selected_template": "freeform",
+  "part_type": "freeform_decomposition",
+  "files": {
+    "step_exists": true,
+    "stl_exists": true,
+    "step_size_bytes": 67439,
+    "stl_size_bytes": 498284
+  },
+  "generated_files": {
+    "model_step": true,
+    "model_stl": true,
+    "full_model_step": false,
+    "full_model_stl": false,
+    "base_step": false,
+    "base_stl": false,
+    "lid_step": false,
+    "lid_stl": false,
+    "model_py": true
+  },
+  "parts": [],
+  "geometry": {
+    "stl_bounding_box_mm": [
+      31.0,
+      8.0,
+      8.0
+    ]
+  },
+  "warnings": [
+    "STL bounding box X dimension 31.00 mm differs from expected 40.00 mm.",
+    "STL bounding box Y dimension 8.00 mm differs from expected 10.00 mm.",
+    "STL bounding box Z dimension 8.00 mm differs from expected 10.00 mm."
+  ],
+  "errors": [],
+  "execution": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "",
+    "timeout_seconds": 60,
+    "timed_out": false
+  },
+  "run_id": "run_048",
+  "connectivity": {
+    "solid_count": 1
+  },
+  "smoothness": {
+    "declared_smooth_parts": [
+      "barrel"
+    ],
+    "stl_tessellation": "high_resolution_requested",
+    "geometry_vs_tessellation": "ok"
+  },
+  "renders": {
+    "iso": "renders/iso.png",
+    "top": "renders/top.png",
+    "front": "renders/front.png",
+    "right": "renders/right.png"
+  },
+  "render_status": "success",
+  "render_warnings": []
+}

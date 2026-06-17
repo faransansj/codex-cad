@@ -62,6 +62,18 @@ class FakeProvider:
         return self.response
 
 
+class RepairProvider:
+    warnings = []
+
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.prompts = []
+
+    def complete(self, prompt, images=None):
+        self.prompts.append(prompt)
+        return self.responses.pop(0)
+
+
 class DecompositionTests(unittest.TestCase):
     def test_invalid_json_uses_rule_based_fallback(self):
         provider = FakeProvider("not json")
@@ -87,6 +99,41 @@ class DecompositionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_decomposition(bad)
 
+    def test_duplicate_names_are_rejected(self):
+        bad = json.loads(json.dumps(VALID_DECOMPOSITION))
+        bad["subparts"][1]["name"] = "body"
+        with self.assertRaises(ValueError):
+            validate_decomposition(bad)
+
+    def test_zero_size_is_rejected(self):
+        bad = json.loads(json.dumps(VALID_DECOMPOSITION))
+        bad["subparts"][0]["rel_size"][0] = 0
+        with self.assertRaises(ValueError):
+            validate_decomposition(bad)
+
+    def test_missing_anchor_confirmation_is_rejected(self):
+        bad = json.loads(json.dumps(VALID_DECOMPOSITION))
+        del bad["overall"]["anchor"]["needs_user_confirmation"]
+        with self.assertRaises(ValueError):
+            validate_decomposition(bad)
+
+    def test_too_many_tiny_parts_are_rejected(self):
+        bad = json.loads(json.dumps(VALID_DECOMPOSITION))
+        for index in range(9):
+            bad["subparts"].append(
+                {
+                    "name": f"tiny_{index}",
+                    "primitive": "box",
+                    "rel_center": [0, 0, 0],
+                    "rel_size": [0.05, 0.05, 0.05],
+                    "attach_to": "body",
+                    "min_overlap_mm": 1,
+                    "features": [],
+                }
+            )
+        with self.assertRaises(ValueError):
+            validate_decomposition(bad)
+
     def test_non_root_overlap_must_be_positive(self):
         bad = json.loads(json.dumps(VALID_DECOMPOSITION))
         bad["subparts"][1]["min_overlap_mm"] = 0
@@ -100,6 +147,15 @@ class DecompositionTests(unittest.TestCase):
         self.assertEqual(report.get("connectivity", {}).get("solid_count"), 1)
         self.assertIn("barrel", report.get("smoothness", {}).get("declared_smooth_parts", []))
         self.assertEqual(report.get("smoothness", {}).get("stl_tessellation"), "high_resolution_requested")
+
+    def test_invalid_decomposition_gets_one_repair_attempt(self):
+        repaired = json.dumps(VALID_DECOMPOSITION)
+        provider = RepairProvider(["not json", repaired])
+        with patch("decomposition.provider_from_environment", return_value=provider):
+            decomposition, artifacts = __import__("decomposition").analyze_images(["/tmp/ref.png"])
+        self.assertIsNotNone(decomposition)
+        self.assertFalse(artifacts["fallback_used"])
+        self.assertEqual(len(artifacts["repair_attempts"]), 1)
 
 
 if __name__ == "__main__":

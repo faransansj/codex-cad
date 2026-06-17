@@ -1,0 +1,54 @@
+{
+  "project_name": "simple_bracket",
+  "unit": "mm",
+  "part_type": "simple_bracket",
+  "requirements": {
+    "base_size_mm": [
+      50.0,
+      30.0,
+      4.0
+    ],
+    "vertical_size_mm": [
+      50.0,
+      40.0,
+      4.0
+    ],
+    "thickness_mm": 4.0,
+    "corner_radius_mm": 2.0,
+    "mounting_holes": {
+      "enabled": false,
+      "screw": "M3",
+      "count": 0,
+      "diameter_mm": 3.2,
+      "offset_from_edges_mm": 6.0
+    },
+    "base_mounting_holes": {
+      "enabled": false,
+      "screw": "M3",
+      "count": 0,
+      "diameter_mm": 3.2,
+      "offset_from_edges_mm": 6.0
+    },
+    "vertical_mounting_holes": {
+      "enabled": false,
+      "screw": "M3",
+      "count": 0,
+      "diameter_mm": 3.2,
+      "offset_from_edges_mm": 6.0
+    }
+  },
+  "constraints": {
+    "manufacturing": "FDM_3D_printing",
+    "avoid_supports": true
+  },
+  "source_mode": "text",
+  "assumptions": [],
+  "uncertainties": [],
+  "reference_hints": {},
+  "spec_builder": {
+    "mode": "rule_based",
+    "provider": null,
+    "validated": true,
+    "fallback_used": false
+  }
+}

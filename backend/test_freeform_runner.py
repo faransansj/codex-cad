@@ -22,6 +22,15 @@ class FreeformSafetyTests(unittest.TestCase):
                 "from build123d import *\ngetattr(__builtins__, 'open')('x', 'w')\nresult = Box(1, 1, 1)"
             )
 
+    def test_rejects_network_and_subprocess_imports(self):
+        for code in [
+            "import subprocess\nfrom build123d import Box\nresult = Box(1, 1, 1)",
+            "import urllib.request\nfrom build123d import Box\nresult = Box(1, 1, 1)",
+            "from pathlib import Path\nfrom build123d import Box\nresult = Box(1, 1, 1)",
+        ]:
+            with self.assertRaises(FreeformSafetyError):
+                validate_freeform_code(code)
+
     def test_accepts_constrained_build123d(self):
         validate_freeform_code("from build123d import Box\nimport math\nresult = Box(1, 2, math.sqrt(9))")
 

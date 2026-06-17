@@ -106,7 +106,7 @@ class ChatImage(BaseModel):
 
 class ChatRequest(BaseModel):
     session_id: str = Field(min_length=1, max_length=64)
-    message: str = Field(min_length=1)
+    message: str = ""
     images: list[ChatImage] = Field(default_factory=list, max_length=12)
     active_run_id: str | None = None
 

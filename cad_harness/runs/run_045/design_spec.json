@@ -1,0 +1,84 @@
+{
+  "project_name": "test_object",
+  "unit": "mm",
+  "part_type": "freeform_decomposition",
+  "requirements": {
+    "overall_size_mm": [
+      40.0,
+      10.0,
+      10.0
+    ],
+    "anchor_length_mm": 40.0,
+    "anchor_axis": "x",
+    "anchor_reason": "No scale in image; 40mm default for test.",
+    "decomposition": {
+      "object_class": "test_object",
+      "route": "freeform",
+      "part_type_hint": null,
+      "overall": {
+        "bbox_ratio": [
+          4.0,
+          1.0,
+          1.0
+        ],
+        "symmetry": "bilateral_x",
+        "anchor": {
+          "axis": "x",
+          "default_mm": 40.0,
+          "needs_user_confirmation": true,
+          "reason": "No scale in image; 40mm default for test."
+        }
+      },
+      "subparts": [
+        {
+          "name": "body",
+          "primitive": "box_filleted",
+          "rel_center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rel_size": [
+            0.5,
+            0.8,
+            0.8
+          ],
+          "fillet_mm": 1.0,
+          "attach_to": null,
+          "min_overlap_mm": null,
+          "features": []
+        },
+        {
+          "name": "barrel",
+          "primitive": "cylinder",
+          "rel_center": [
+            0.25,
+            0.0,
+            0.0
+          ],
+          "rel_size": [
+            0.5,
+            0.2,
+            0.2
+          ],
+          "attach_to": "body",
+          "min_overlap_mm": 2.0,
+          "features": []
+        }
+      ],
+      "assumptions": [
+        "Cylinder stays round."
+      ],
+      "uncertainties": [
+        "Depth estimated."
+      ]
+    }
+  },
+  "assumptions": [
+    "Cylinder stays round.",
+    "No scale in image; 40mm default for test. \uae30\ubcf8 \uc804\uccb4 \uae38\uc774 40.0 mm\ub85c \uc0dd\uc131\ud588\uc2b5\ub2c8\ub2e4."
+  ],
+  "uncertainties": [
+    "Depth estimated."
+  ]
+}

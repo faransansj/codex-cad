@@ -1,0 +1,37 @@
+{
+  "printer_profile": {
+    "printer_name": "Bambu Lab P1P",
+    "technology": "FDM",
+    "build_volume_mm": [
+      256.0,
+      256.0,
+      256.0
+    ],
+    "nozzle_diameter_mm": 0.4,
+    "layer_height_mm": 0.2,
+    "material": "PLA"
+  },
+  "manufacturing_rules": {
+    "min_wall_thickness_mm": 1.2,
+    "recommended_wall_thickness_mm": 2.0,
+    "hole_clearance_mm": 0.2,
+    "fit_clearance_mm": 0.3,
+    "overhang_limit_deg": 45.0
+  },
+  "hardware_defaults": {
+    "default_screw": "M3",
+    "m2_clearance_hole_mm": 2.4,
+    "m2_insert_hole_mm": 3.2,
+    "m2_boss_outer_diameter_mm": 5.0,
+    "m25_clearance_hole_mm": 2.9,
+    "m25_insert_hole_mm": 3.8,
+    "m25_boss_outer_diameter_mm": 6.0,
+    "m3_clearance_hole_mm": 3.2,
+    "m3_insert_hole_mm": 4.2,
+    "m3_boss_outer_diameter_mm": 7.0,
+    "m4_clearance_hole_mm": 4.3,
+    "m4_insert_hole_mm": 5.6,
+    "m4_boss_outer_diameter_mm": 9.0,
+    "use_heat_set_inserts": false
+  }
+}

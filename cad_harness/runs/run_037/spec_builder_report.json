@@ -1,0 +1,17 @@
+{
+  "run_id": "run_037",
+  "mode": "llm_with_fallback",
+  "provider": null,
+  "fallback_used": true,
+  "fallback_reason": "provider_not_configured",
+  "validation_status": "valid",
+  "warnings": [
+    "USB-C cutout uses placeholder [12, 6] dimensions and should be confirmed.",
+    "LLM builder failed; used rule-based fallback: No LLM provider is configured. Set LLM_LOCAL_COMMAND or LLM_BASE_URL, LLM_API_KEY, and LLM_MODEL."
+  ],
+  "errors": [],
+  "assumptions": [],
+  "uncertainties": [],
+  "prompt_excerpt": "Create an ESP32-S3 enclosure. Outer size 80 x 50 x 25 mm. Wall thickness 2 mm. Add four M3 mounting holes near the corners. Add a rectangular USB-C cutout on the front side. Add fillets to the outer edges.",
+  "created_at": "2026-06-13T19:24:32.534981+00:00"
+}

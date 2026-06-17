@@ -1,0 +1,85 @@
+{
+  "session_id": "session_1781603857197",
+  "updated_at": "2026-06-16T09:59:58.390174+00:00",
+  "messages": [
+    {
+      "id": "msg_0001",
+      "role": "user",
+      "created_at": "2026-06-16T09:57:42.369585+00:00",
+      "content": "test",
+      "images": [],
+      "active_run_id": null
+    },
+    {
+      "id": "msg_0002",
+      "role": "assistant",
+      "created_at": "2026-06-16T09:57:55.875566+00:00",
+      "content": "어떤 CAD 형상을 만들거나 수정할지 설명해 주세요. 주요 치수(mm), 용도, 구멍/컷아웃 위치가 있으면 함께 알려주세요.",
+      "intent": "question",
+      "run_id": null,
+      "source_run_id": null,
+      "comparison": null,
+      "assumptions": [],
+      "uncertainties": [
+        "User message does not specify a CAD design or edit request"
+      ],
+      "warnings": [],
+      "freeform_code": null
+    },
+    {
+      "id": "msg_0003",
+      "role": "user",
+      "created_at": "2026-06-16T09:58:15.715083+00:00",
+      "content": "20*20*20mm 큐브를 만들어라",
+      "images": [],
+      "active_run_id": null
+    },
+    {
+      "id": "msg_0004",
+      "role": "assistant",
+      "created_at": "2026-06-16T09:58:31.346015+00:00",
+      "content": "Freeform CAD 버전을 생성했습니다: run_042",
+      "intent": "freeform",
+      "run_id": "run_042",
+      "source_run_id": null,
+      "comparison": null,
+      "assumptions": [
+        "Cube dimensions are 20mm x 20mm x 20mm"
+      ],
+      "uncertainties": [],
+      "warnings": [],
+      "freeform_code": "from build123d import *\n\nresult = Box(20, 20, 20)\n"
+    },
+    {
+      "id": "msg_0005",
+      "role": "user",
+      "created_at": "2026-06-16T09:59:42.127500+00:00",
+      "content": "레퍼런스 이미지 추가",
+      "images": [
+        {
+          "filename": "20260426_043856.png",
+          "stored_path": "uploads/turn_0005/20260426_043856.png",
+          "content_type": "image/png"
+        }
+      ],
+      "active_run_id": "run_042"
+    },
+    {
+      "id": "msg_0006",
+      "role": "assistant",
+      "created_at": "2026-06-16T09:59:58.390119+00:00",
+      "content": "첨부 이미지는 웹페이지/팝업 화면으로 보이며 CAD 형상으로 해석할 수 있는 치수나 대상 물체가 없습니다. 이 이미지를 어떤 부품 형태로 반영할지, 또는 수정할 CAD 형상을 설명해 주시겠어요?",
+      "intent": "question",
+      "run_id": null,
+      "source_run_id": null,
+      "comparison": null,
+      "assumptions": [],
+      "uncertainties": [
+        "Reference image has no physical scale or manufacturable CAD geometry",
+        "No requested edit to the current 20x20x20mm cube was specified"
+      ],
+      "warnings": [],
+      "freeform_code": null
+    }
+  ]
+}

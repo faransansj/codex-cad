@@ -1,7 +1,7 @@
 "use client";
 
 import { OrbitControls, Stage } from "@react-three/drei";
-import { Canvas, useLoader } from "@react-three/fiber";
+import { Canvas, useLoader, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Plane, Vector3 } from "three";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
@@ -13,6 +13,7 @@ type StlPart = {
 };
 
 type Axis = "X" | "Y" | "Z";
+type CameraView = "home" | "front" | "back" | "left" | "right" | "top" | "bottom" | "iso";
 
 function planeFor(axis: Axis, positionMm: number) {
   const normal =
@@ -60,6 +61,7 @@ function Scene({
   sectionAxis,
   sectionPosition,
   resetSignal,
+  cameraView,
   exploded,
   explosionDistance,
 }: {
@@ -70,10 +72,12 @@ function Scene({
   sectionAxis: Axis;
   sectionPosition: number;
   resetSignal: number;
+  cameraView: CameraView;
   exploded: boolean;
   explosionDistance: number;
 }) {
   const controlsRef = useRef<any>(null);
+  const { camera } = useThree();
   const clippingPlanes = useMemo(
     () => (sectionEnabled ? [planeFor(sectionAxis, sectionPosition)] : []),
     [sectionAxis, sectionEnabled, sectionPosition],
@@ -84,6 +88,27 @@ function Scene({
       controlsRef.current.reset();
     }
   }, [resetSignal]);
+
+  useEffect(() => {
+    const positions: Record<CameraView, [number, number, number]> = {
+      home: [90, 90, 70],
+      iso: [90, 90, 70],
+      front: [0, 0, 120],
+      back: [0, 0, -120],
+      left: [-120, 0, 0],
+      right: [120, 0, 0],
+      top: [0, 120, 0],
+      bottom: [0, -120, 0],
+    };
+    camera.position.set(...positions[cameraView]);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+    if (controlsRef.current) {
+      controlsRef.current.target.set(0, 0, 0);
+      controlsRef.current.update();
+    }
+  }, [camera, cameraView]);
 
   return (
     <>
@@ -122,6 +147,7 @@ export default function StlViewer({ url, parts }: { url?: string; parts?: StlPar
   const [sectionAxis, setSectionAxis] = useState<Axis>("Z");
   const [sectionPosition, setSectionPosition] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
+  const [cameraView, setCameraView] = useState<CameraView>("home");
   const [exploded, setExploded] = useState(false);
   const [explosionDistance, setExplosionDistance] = useState(24);
   const displayedParts = useMemo(() => {
@@ -219,6 +245,28 @@ export default function StlViewer({ url, parts }: { url?: string; parts?: StlPar
         )}
       </div>
       <div className="viewer">
+        <div className="view-cube" aria-label="Camera orientation">
+          <button onClick={() => setCameraView("top")}>Top</button>
+          <div>
+            <button onClick={() => setCameraView("left")}>L</button>
+            <button onClick={() => setCameraView("front")}>Front</button>
+            <button onClick={() => setCameraView("right")}>R</button>
+          </div>
+          <div>
+            <button onClick={() => setCameraView("back")}>Back</button>
+            <button onClick={() => setCameraView("bottom")}>Bottom</button>
+          </div>
+          <button title="Isometric" onClick={() => setCameraView("iso")}>Iso</button>
+          <button
+            title="Reset camera"
+            onClick={() => {
+              setCameraView("home");
+              setResetSignal((value) => value + 1);
+            }}
+          >
+            Home
+          </button>
+        </div>
         <Canvas camera={{ position: [90, 90, 70], fov: 45 }} gl={{ localClippingEnabled: true }}>
           <Scene
             parts={displayedParts}
@@ -228,6 +276,7 @@ export default function StlViewer({ url, parts }: { url?: string; parts?: StlPar
             sectionAxis={sectionAxis}
             sectionPosition={sectionPosition}
             resetSignal={resetSignal}
+            cameraView={cameraView}
             exploded={exploded}
             explosionDistance={explosionDistance}
           />

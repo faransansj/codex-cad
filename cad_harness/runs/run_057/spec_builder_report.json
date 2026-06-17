@@ -1,0 +1,14 @@
+{
+  "run_id": "run_057",
+  "mode": "rule_based",
+  "provider": null,
+  "fallback_used": false,
+  "fallback_reason": null,
+  "validation_status": "valid",
+  "warnings": [],
+  "errors": [],
+  "assumptions": [],
+  "uncertainties": [],
+  "prompt_excerpt": "Smoke simple bracket base is 50x30x4mm vertical plate is 50x40x4mm with four M3 holes",
+  "created_at": "2026-06-16T14:28:55.112945+00:00"
+}

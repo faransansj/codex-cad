@@ -1,10 +1,11 @@
 import Link from "next/link";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
+const PUBLIC_API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
+const SERVER_API_BASE = process.env.INTERNAL_API_BASE ?? PUBLIC_API_BASE;
 
 async function getRuns() {
   try {
-    const response = await fetch(`${API_BASE}/api/runs`, { cache: "no-store" });
+    const response = await fetch(`${SERVER_API_BASE}/api/runs`, { cache: "no-store" });
     if (!response.ok) return [];
     return response.json();
   } catch {
@@ -23,6 +24,7 @@ export default async function HomePage() {
           <p>Local build123d generation runs.</p>
         </div>
         <nav className="nav">
+          <Link href="/chat">CAD Chat</Link>
           <Link className="button" href="/config">Config</Link>
           <Link className="button" href="/new">New Model</Link>
           <Link className="button secondary-button" href="/projects">Projects</Link>
@@ -37,9 +39,9 @@ export default async function HomePage() {
         ) : (
           runs.map((run: any) => {
             const renderPath = run.renders?.thumbnail ?? run.renders?.iso;
-            const renderUrl = renderPath ? `${API_BASE}/api/runs/${run.run_id}/${renderPath}` : null;
+            const renderUrl = renderPath ? `${PUBLIC_API_BASE}/api/runs/${run.run_id}/${renderPath}` : null;
             const referenceThumb = run.first_reference_thumb
-              ? `${API_BASE}/api/runs/${run.run_id}/${run.first_reference_thumb}`
+              ? `${PUBLIC_API_BASE}/api/runs/${run.run_id}/${run.first_reference_thumb}`
               : null;
             const thumbUrl = renderUrl ?? referenceThumb;
             return (

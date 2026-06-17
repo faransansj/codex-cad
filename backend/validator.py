@@ -114,6 +114,8 @@ def validate_run(
                 warnings.append(f"Model {axis} size {size} mm exceeds printer build volume {volume} mm.")
 
     bbox = _read_stl_bbox(stl_path)
+    if not execution_skipped and stl_info["exists"] and stl_info["size_bytes"] > 0 and bbox is None:
+        errors.append("STL export is invalid or unreadable.")
     if bbox and len(outer_size) == 3:
         for axis, measured, expected in zip("XYZ", bbox, outer_size, strict=False):
             tolerance = max(1.0, expected * 0.03)

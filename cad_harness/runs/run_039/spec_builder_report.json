@@ -1,0 +1,14 @@
+{
+  "run_id": "run_039",
+  "mode": "rule_based",
+  "provider": null,
+  "fallback_used": false,
+  "fallback_reason": null,
+  "validation_status": "valid",
+  "warnings": [],
+  "errors": [],
+  "assumptions": [],
+  "uncertainties": [],
+  "prompt_excerpt": "Smoke test electronics enclosure 80x50x25mm wall 2mm with four M3 mounting holes",
+  "created_at": "2026-06-16T09:33:50.620748+00:00"
+}

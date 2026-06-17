@@ -1,0 +1,65 @@
+{
+  "status": "success",
+  "selected_template": "electronics_enclosure",
+  "part_type": "electronics_enclosure",
+  "files": {
+    "step_exists": true,
+    "stl_exists": true,
+    "step_size_bytes": 169829,
+    "stl_size_bytes": 459084
+  },
+  "generated_files": {
+    "model_step": true,
+    "model_stl": true,
+    "full_model_step": true,
+    "full_model_stl": true,
+    "base_step": true,
+    "base_stl": true,
+    "lid_step": true,
+    "lid_stl": true,
+    "model_py": true
+  },
+  "parts": [
+    {
+      "name": "base",
+      "stl": "exports/base.stl",
+      "step": "exports/base.step"
+    },
+    {
+      "name": "lid",
+      "stl": "exports/lid.stl",
+      "step": "exports/lid.step"
+    },
+    {
+      "name": "full_model",
+      "stl": "exports/full_model.stl",
+      "step": "exports/full_model.step"
+    }
+  ],
+  "geometry": {
+    "stl_bounding_box_mm": [
+      80.0,
+      50.0,
+      25.0
+    ]
+  },
+  "warnings": [],
+  "errors": [],
+  "execution": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "",
+    "timeout_seconds": 60,
+    "timed_out": false
+  },
+  "run_id": "run_037",
+  "renders": {
+    "iso": "renders/iso.png",
+    "top": "renders/top.png",
+    "front": "renders/front.png",
+    "right": "renders/right.png",
+    "exploded_iso": "renders/exploded_iso.png"
+  },
+  "render_status": "success",
+  "render_warnings": []
+}

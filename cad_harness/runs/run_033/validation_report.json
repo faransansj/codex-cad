@@ -1,0 +1,43 @@
+{
+  "status": "failed",
+  "selected_template": "simple_bracket",
+  "part_type": "simple_bracket",
+  "files": {
+    "step_exists": false,
+    "stl_exists": false,
+    "step_size_bytes": 0,
+    "stl_size_bytes": 0
+  },
+  "generated_files": {
+    "model_step": false,
+    "model_stl": false,
+    "full_model_step": false,
+    "full_model_stl": false,
+    "base_step": false,
+    "base_stl": false,
+    "lid_step": false,
+    "lid_stl": false,
+    "model_py": true
+  },
+  "parts": [],
+  "geometry": {
+    "stl_bounding_box_mm": null
+  },
+  "warnings": [],
+  "errors": [
+    "Generated model.py failed to execute.",
+    "STEP export was not created.",
+    "STL export was not created."
+  ],
+  "execution": {
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"/app/cad_harness/runs/run_033/model.py\", line 5, in <module>\n    from build123d import *\n  File \"/usr/local/lib/python3.12/site-packages/build123d/__init__.py\", line 3, in <module>\n    from build123d.build_common import *\n  File \"/usr/local/lib/python3.12/site-packages/build123d/build_common.py\", line 59, in <module>\n    from build123d.geometry import (\n  File \"/usr/local/lib/python3.12/site-packages/build123d/geometry.py\", line 48, in <module>\n    import OCP.TopAbs as TopAbs_ShapeEnum\n  File \"/usr/local/lib/python3.12/site-packages/OCP/__init__.py\", line 1, in <module>\n    from OCP.OCP import *\nImportError: libXrender.so.1: cannot open shared object file: No such file or directory\n",
+    "timeout_seconds": 60,
+    "timed_out": false
+  },
+  "run_id": "run_033",
+  "renders": {},
+  "render_status": "skipped",
+  "render_warnings": []
+}

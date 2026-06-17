@@ -9,16 +9,17 @@ import RevisionPanel from "../../../components/RevisionPanel";
 import SpecSuggestionsPanel from "../../../components/SpecSuggestionsPanel";
 import StlViewer from "../../../components/StlViewer";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
+const PUBLIC_API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
+const SERVER_API_BASE = process.env.INTERNAL_API_BASE ?? PUBLIC_API_BASE;
 
 async function getRun(runId: string) {
-  const response = await fetch(`${API_BASE}/api/runs/${runId}`, { cache: "no-store" });
+  const response = await fetch(`${SERVER_API_BASE}/api/runs/${runId}`, { cache: "no-store" });
   if (!response.ok) return null;
   return response.json();
 }
 
 async function getGeneratedCode(runId: string) {
-  const response = await fetch(`${API_BASE}/api/runs/${runId}/files/model.py`, { cache: "no-store" });
+  const response = await fetch(`${SERVER_API_BASE}/api/runs/${runId}/files/model.py`, { cache: "no-store" });
   if (!response.ok) return "";
   return response.text();
 }
@@ -46,9 +47,9 @@ function storedFilename(ref: ReferenceEntry): string | null {
 export default async function RunDetailPage({ params }: { params: Promise<{ runId: string }> }) {
   const { runId } = await params;
   const run = await getRun(runId);
-  const stlUrl = `${API_BASE}/api/runs/${runId}/files/model.stl`;
-  const stepUrl = `${API_BASE}/api/runs/${runId}/files/model.step`;
-  const modelUrl = `${API_BASE}/api/runs/${runId}/files/model.py`;
+  const stlUrl = `${PUBLIC_API_BASE}/api/runs/${runId}/files/model.stl`;
+  const stepUrl = `${PUBLIC_API_BASE}/api/runs/${runId}/files/model.step`;
+  const modelUrl = `${PUBLIC_API_BASE}/api/runs/${runId}/files/model.py`;
 
   if (!run) {
     return (
@@ -64,7 +65,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
   const renderEntries = Object.entries(run.renders ?? {});
   const parts = (run.parts ?? []).map((part: any) => ({
     name: part.name,
-    url: `${API_BASE}/api/runs/${runId}/files/${part.stl.replace("exports/", "")}`,
+    url: `${PUBLIC_API_BASE}/api/runs/${runId}/files/${part.stl.replace("exports/", "")}`,
     color: part.name === "base" ? "#9bb7ff" : part.name === "lid" ? "#a7f3d0" : "#c7d2fe",
     stl: part.stl,
     step: part.step,
@@ -87,6 +88,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
         <h2>Run Metadata</h2>
         <div className="meta-grid">
           <span>creation_mode: {run.creation_mode ?? "unknown"}</span>
+          <span>route: {run.run_metadata?.selected_route ?? run.chat_decision?.selected_route ?? "unknown"}</span>
           <span>
             created_from:{" "}
             {run.created_from ? <Link href={`/runs/${run.created_from}`}>{run.created_from}</Link> : "none"}
@@ -131,10 +133,10 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
               <div key={part.name} className="part-row">
                 <strong>{part.name}</strong>
                 <div className="nav">
-                  <a className="button secondary-button" href={`${API_BASE}/api/runs/${runId}/files/${part.stl.replace("exports/", "")}`}>
+                  <a className="button secondary-button" href={`${PUBLIC_API_BASE}/api/runs/${runId}/files/${part.stl.replace("exports/", "")}`}>
                     STL
                   </a>
-                  <a className="button secondary-button" href={`${API_BASE}/api/runs/${runId}/files/${part.step.replace("exports/", "")}`}>
+                  <a className="button secondary-button" href={`${PUBLIC_API_BASE}/api/runs/${runId}/files/${part.step.replace("exports/", "")}`}>
                     STEP
                   </a>
                 </div>
@@ -150,7 +152,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
           <div className="render-grid">
             {renderEntries.map(([view]) => (
               <figure key={view} className="render-card">
-                <img src={`${API_BASE}/api/runs/${runId}/renders/${view}.png`} alt={`${view} render`} />
+                <img src={`${PUBLIC_API_BASE}/api/runs/${runId}/renders/${view}.png`} alt={`${view} render`} />
                 <figcaption>{view}</figcaption>
               </figure>
             ))}
@@ -186,6 +188,19 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
         </section>
       )}
 
+      {run.chat_decision && (
+        <section className="panel stack">
+          <div className="section-header">
+            <h2>Chat Decision</h2>
+            {run.chat_decision.selected_route && <span className="indicator-pill">{run.chat_decision.selected_route}</span>}
+          </div>
+          <details open>
+            <summary>chat_decision.json</summary>
+            <pre>{JSON.stringify(run.chat_decision, null, 2)}</pre>
+          </details>
+        </section>
+      )}
+
       <section className="panel stack">
         <div className="section-header">
           <h2>References</h2>
@@ -196,7 +211,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
             <div className="reference-list-grid">
               {run.references.map((ref: ReferenceEntry, idx: number) => {
                 const stored = storedFilename(ref);
-                const fileUrl = stored ? `${API_BASE}/api/runs/${runId}/references/${stored}` : null;
+                const fileUrl = stored ? `${PUBLIC_API_BASE}/api/runs/${runId}/references/${stored}` : null;
                 const isImage = ["image", "drawing", "sketch"].includes(ref.type ?? "");
                 return (
                   <div className="reference-row" key={`${ref.id ?? idx}-${stored ?? idx}`}>
@@ -294,6 +309,13 @@ export default async function RunDetailPage({ params }: { params: Promise<{ runI
         <h2>Generated Code</h2>
         {generatedCode ? <pre>{generatedCode}</pre> : <p>No generated model.py is available.</p>}
       </section>
+
+      {run.decomposition && (
+        <section className="panel stack">
+          <h2>Decomposition JSON</h2>
+          <pre>{JSON.stringify(run.decomposition, null, 2)}</pre>
+        </section>
+      )}
 
       <section className="panel stack">
         <h2>Design Spec</h2>

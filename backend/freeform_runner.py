@@ -11,6 +11,7 @@ from validator import validate_run
 
 
 ALLOWED_IMPORTS = {"build123d", "math"}
+FORBIDDEN_IMPORT_ROOTS = {"os", "sys", "subprocess", "socket", "requests", "urllib", "pathlib", "shutil", "tempfile"}
 FORBIDDEN_CALLS = {
     "eval",
     "exec",
@@ -39,6 +40,12 @@ FORBIDDEN_ATTRIBUTES = {
     "check_call",
     "check_output",
     "urlopen",
+    "connect",
+    "request",
+    "remove",
+    "unlink",
+    "rmdir",
+    "mkdir",
 }
 
 
@@ -56,10 +63,12 @@ def validate_freeform_code(code: str) -> None:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                if alias.name.split(".", 1)[0] not in ALLOWED_IMPORTS:
+                root = alias.name.split(".", 1)[0]
+                if root in FORBIDDEN_IMPORT_ROOTS or root not in ALLOWED_IMPORTS:
                     errors.append(f"Import is not allowed: {alias.name}")
         elif isinstance(node, ast.ImportFrom):
-            if not node.module or node.module.split(".", 1)[0] not in ALLOWED_IMPORTS:
+            root = node.module.split(".", 1)[0] if node.module else ""
+            if not node.module or root in FORBIDDEN_IMPORT_ROOTS or root not in ALLOWED_IMPORTS:
                 errors.append(f"Import is not allowed: {node.module or '(relative)'}")
         elif isinstance(node, (ast.Global, ast.Nonlocal)):
             errors.append("global and nonlocal statements are not allowed.")
@@ -90,6 +99,7 @@ def create_freeform_run(
     uncertainties: list[str],
     repair: Callable[[str, str, int], str] | None = None,
     timeout_seconds: int = 60,
+    metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     ensure_storage()
     run_id = _next_run_id()
@@ -113,8 +123,11 @@ def create_freeform_run(
             "run_id": run_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "creation_mode": "freeform",
+            **(metadata or {}),
         },
     )
+    if metadata and isinstance(metadata.get("chat_decision"), dict):
+        _write_json(run_dir / "chat_decision.json", metadata["chat_decision"])
     _write_json(run_dir / "metadata.json", json.loads((run_dir / "run_metadata.json").read_text()))
 
     attempts: list[dict[str, Any]] = []
@@ -154,6 +167,18 @@ def create_freeform_run(
         execution,
         "freeform",
         pre_errors=pre_errors,
+    )
+    _write_json(
+        run_dir / "freeform_repair_report.json",
+        {
+            "run_id": run_id,
+            "attempt_count": len(attempts),
+            "max_attempts": 3,
+            "success": report["status"] == "success",
+            "attempts": attempts,
+            "final_errors": report.get("errors", []),
+            "final_warnings": report.get("warnings", []),
+        },
     )
     report = _attach_render_report(run_dir, report)
     return {
