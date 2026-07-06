@@ -133,26 +133,34 @@ def create_freeform_run(
     attempts: list[dict[str, Any]] = []
     current_code = code
     execution: dict[str, Any] = {}
-    for attempt in range(3):
+    max_attempts = 4
+    for attempt in range(max_attempts):
         try:
             validate_freeform_code(current_code)
         except FreeformSafetyError as exc:
             execution = _failed_execution(str(exc), timeout_seconds, skipped=True)
         else:
+            (run_dir / f"attempt_{attempt + 1}.py").write_text(current_code, encoding="utf-8")
             (run_dir / f"freeform_attempt_{attempt + 1}.py").write_text(current_code, encoding="utf-8")
             (run_dir / "model.py").write_text(_executable_code(current_code), encoding="utf-8")
             execution = _execute(run_dir, timeout_seconds)
+        (run_dir / f"attempt_{attempt + 1}.log").write_text(
+            json.dumps(execution, indent=2),
+            encoding="utf-8",
+        )
         attempts.append(
             {
                 "attempt": attempt + 1,
                 "status": "success" if execution["returncode"] == 0 else "failed",
                 "stderr": execution.get("stderr", ""),
-                "code_file": f"freeform_attempt_{attempt + 1}.py",
+                "code_file": f"attempt_{attempt + 1}.py",
+                "legacy_code_file": f"freeform_attempt_{attempt + 1}.py",
+                "log_file": f"attempt_{attempt + 1}.log",
             }
         )
         if execution["returncode"] == 0:
             break
-        if attempt >= 2 or repair is None:
+        if attempt >= max_attempts - 1 or repair is None:
             break
         current_code = repair(current_code, execution.get("stderr", ""), attempt + 1)
 
@@ -173,7 +181,7 @@ def create_freeform_run(
         {
             "run_id": run_id,
             "attempt_count": len(attempts),
-            "max_attempts": 3,
+            "max_attempts": max_attempts,
             "success": report["status"] == "success",
             "attempts": attempts,
             "final_errors": report.get("errors", []),
@@ -193,11 +201,16 @@ def create_freeform_run(
 def _executable_code(code: str) -> str:
     return (
         f"{code.rstrip()}\n\n"
+        "import os as _HarnessOs\n"
         "from pathlib import Path as _HarnessPath\n"
         "_exports = _HarnessPath('exports')\n"
         "_exports.mkdir(parents=True, exist_ok=True)\n"
-        "export_stl(result, _exports / 'model.stl')\n"
-        "export_step(result, _exports / 'model.step')\n"
+        "_stl_path = _HarnessPath(_HarnessOs.getenv('CODEX_CAD_STL_PATH', _exports / 'model.stl'))\n"
+        "_step_path = _HarnessPath(_HarnessOs.getenv('CODEX_CAD_STEP_PATH', _exports / 'model.step'))\n"
+        "_stl_path.parent.mkdir(parents=True, exist_ok=True)\n"
+        "_step_path.parent.mkdir(parents=True, exist_ok=True)\n"
+        "export_stl(result, _stl_path)\n"
+        "export_step(result, _step_path)\n"
     )
 
 

@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codex-cad"
+version = "0.1.0"
+description = "Local CAD generation and validation harness"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.124.2",
+  "uvicorn[standard]==0.38.0",
+  "pydantic==2.12.5",
+  "build123d==0.11.1",
+  "matplotlib==3.10.9",
+  "python-multipart==0.0.20",
+]
+
+[project.scripts]
+codex-cad = "cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "backend"}
+py-modules = [
+  "cad_runner",
+  "chat_service",
+  "cli",
+  "decomposition",
+  "dimension_confirmation",
+  "freeform_runner",
+  "llm_provider",
+  "main",
+  "manufacturing_readiness",
+  "project_manager",
+  "readiness_resolver",
+  "reference_analyzer",
+  "reference_manager",
+  "renderer",
+  "reviewer",
+  "reviser",
+  "run_comparator",
+  "schemas",
+  "spec_builder",
+  "spec_editor",
+  "spec_suggester",
+  "validator",
+]
+packages = ["cad_templates", "freeform"]

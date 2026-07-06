@@ -1,6 +1,8 @@
 import json
 import math
 import struct
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -114,8 +116,14 @@ def validate_run(
                 warnings.append(f"Model {axis} size {size} mm exceeds printer build volume {volume} mm.")
 
     bbox = _read_stl_bbox(stl_path)
+    volume = _result_volume(run_dir) if execution.get("returncode") == 0 and not execution_skipped else None
     if not execution_skipped and stl_info["exists"] and stl_info["size_bytes"] > 0 and bbox is None:
         errors.append("STL export is invalid or unreadable.")
+    if not execution_skipped and execution.get("returncode") == 0:
+        if volume is None:
+            warnings.append("Generated result volume could not be measured.")
+        elif volume <= 0:
+            errors.append("Generated result is empty or has non-positive volume.")
     if bbox and len(outer_size) == 3:
         for axis, measured, expected in zip("XYZ", bbox, outer_size, strict=False):
             tolerance = max(1.0, expected * 0.03)
@@ -136,7 +144,7 @@ def validate_run(
         },
         "generated_files": _generated_files(run_dir, export_info),
         "parts": _parts(export_info),
-        "geometry": {"stl_bounding_box_mm": bbox},
+        "geometry": {"stl_bounding_box_mm": bbox, "volume_mm3": volume},
         "warnings": warnings,
         "errors": errors,
         "execution": execution,
@@ -153,6 +161,42 @@ def _expected_outer_size(requirements: dict[str, Any], part_type: str) -> list[f
         if len(base) == 3 and len(vertical) == 3:
             return [max(base[0], vertical[0]), base[1], base[2] + vertical[1]]
     return requirements.get("outer_size_mm", [0, 0, 0])
+
+
+def _result_volume(run_dir: Path) -> float | None:
+    script = (
+        "import contextlib, io, json, runpy\n"
+        "buf = io.StringIO()\n"
+        "with contextlib.redirect_stdout(buf):\n"
+        "    ns = runpy.run_path('model.py')\n"
+        "obj = ns.get('result')\n"
+        "volume = None\n"
+        "if obj is not None:\n"
+        "    if hasattr(obj, 'volume'):\n"
+        "        value = obj.volume\n"
+        "        volume = value() if callable(value) else value\n"
+        "    elif hasattr(obj, 'part') and hasattr(obj.part, 'volume'):\n"
+        "        value = obj.part.volume\n"
+        "        volume = value() if callable(value) else value\n"
+        "print(json.dumps({'volume': volume}))\n"
+    )
+    try:
+        completed = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=run_dir,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except Exception:
+        return None
+    if completed.returncode != 0:
+        return None
+    try:
+        return float(json.loads(completed.stdout.strip().splitlines()[-1])["volume"])
+    except Exception:
+        return None
 
 
 def _generated_files(run_dir: Path, export_info: dict[str, dict[str, Any]]) -> dict[str, bool]:

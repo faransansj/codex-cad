@@ -29,6 +29,41 @@
       "must_be_round": [],
       "must_be_swept": [],
       "notes": "box-like electronics enclosure"
+    },
+    {
+      "id": "freeform_l_bracket_slots",
+      "mode": "freeform",
+      "prompt": "Create an L bracket: base plate 80 mm x 40 mm x 6 mm, vertical leg 80 mm x 50 mm x 6 mm, two 6 mm wide slotted holes on the base, one 6 mm round hole on the vertical leg, 3 mm outside fillets.",
+      "expected_bbox_mm": [80, 40, 56],
+      "expected_feature_count": 5
+    },
+    {
+      "id": "freeform_spacer_stack",
+      "mode": "freeform",
+      "prompt": "Create a cylindrical spacer stack 18 mm diameter and 42 mm tall with three coaxial tiers: bottom 18 mm diameter x 12 mm, middle 12 mm diameter x 18 mm, top 16 mm diameter x 12 mm, and a through hole 5 mm diameter.",
+      "expected_bbox_mm": [18, 18, 42],
+      "expected_feature_count": 4
+    },
+    {
+      "id": "freeform_cable_clip",
+      "mode": "freeform",
+      "prompt": "Create a cable clip 60 mm long, 24 mm wide, 18 mm tall with a 12 mm cable channel, 4 mm thick walls, open top gap 8 mm wide, and two 4 mm mounting holes on a flat base. Represent as four feature groups: outer body, cable channel pocket, top opening gap pocket, and two-hole mounting pattern.",
+      "expected_bbox_mm": [60, 24, 18],
+      "expected_feature_count": 4
+    },
+    {
+      "id": "freeform_fan_grill_radial",
+      "mode": "freeform",
+      "prompt": "Create an 80 mm square fan grill 3 mm thick with a 72 mm circular opening, 5 concentric rings, 8 radial spokes, and four 4.5 mm corner mounting holes on a 71.5 mm square pattern.",
+      "expected_bbox_mm": [80, 80, 3],
+      "expected_feature_count": 5
+    },
+    {
+      "id": "freeform_dovetail_rail",
+      "mode": "freeform",
+      "prompt": "Create a 100 mm long dovetail rail section: bottom width 24 mm, top width 16 mm, height 8 mm, with two counterbored M4 mounting holes centered along the rail at 25 mm and 75 mm.",
+      "expected_bbox_mm": [100, 24, 8],
+      "expected_feature_count": 2
     }
   ]
 }

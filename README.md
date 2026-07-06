@@ -25,12 +25,15 @@ npm --version
 Node.js 22를 설치한 뒤 진행합니다. Docker Compose 경로는 `node:22-alpine`을
 사용합니다.
 
-Python 가상환경을 만들고 백엔드 의존성을 설치합니다.
+Python 가상환경을 만들고 백엔드 의존성을 설치합니다. 기존 `.venv`가 깨져
+있거나 Python symlink가 사라졌다면 지우고 다시 만듭니다.
 
 ```bash
-python3.12 -m venv .venv
+rm -rf .venv
+python3 -m venv .venv
 . .venv/bin/activate
-pip install -r backend/requirements.txt
+pip install -e .
+pip install build123d
 ```
 
 프론트엔드 의존성을 설치합니다.
@@ -71,6 +74,20 @@ npm run dev
 . .venv/bin/activate
 python -m unittest discover backend
 ```
+
+Freeform 모드는 템플릿을 건너뛰고 vision decomposition -> build123d codegen ->
+repair/validation 순서로 실행합니다.
+
+```bash
+./codex-cad generate --mode freeform \
+  --prompt "Create an L bracket 80 mm x 40 mm x 56 mm with slotted holes" \
+  --image reference.jpg
+```
+
+`--mode` 기본값은 `template`이므로 기존 템플릿 생성 동작은 유지됩니다.
+`--visual-check`를 추가하면 STEP/STL 검증 뒤 `iso`, `front`, `top`, `side`
+렌더를 vision model에 보내고, major discrepancy가 있으면 최대 2회까지
+decomposition patch -> codegen -> repair를 반복합니다.
 
 이미지 단독 mini-eval은 `cad_harness/eval/images/`에 평가 이미지를 넣고
 `cad_harness/eval/manifest.json`을 맞춘 뒤 실행합니다.
@@ -144,6 +161,20 @@ cad_harness/runs/run_###/
   renders/iso.png
 ```
 
+Freeform run은 같은 폴더 구조를 사용하되 다음 파일을 추가로 남깁니다.
+
+```text
+cad_harness/runs/run_###/
+  decomposition.json
+  model.py
+  attempt_1.py
+  attempt_1.log
+  freeform_attempts.json
+  freeform_repair_report.json
+  exports/model.step
+  exports/model.stl
+```
+
 이 앱은 local-first 구조입니다. 생성 파일과 메타데이터는 `cad_harness/`
 아래 디스크에 남습니다. 외부 LLM 사용은 선택 사항이며 provider 환경변수를
 명시적으로 설정했을 때만 사용합니다.
@@ -187,6 +218,40 @@ CAD 의도를 추출하기 위한 입력이고, STEP/STL은 검증 가능한 CAD
 텍스트 치수가 시각 추정보다 우선합니다. scale이 없으면 질문하거나 명시적
 가정/불확실성으로 기록합니다.
 
+### Freeform Mode
+
+Freeform은 고정 템플릿(`electronics_enclosure`, `pcb_mounting_plate`,
+`simple_bracket`)으로 표현하기 어려운 형상을 위한 경로입니다.
+
+1. `backend/freeform/decomposer.py`가 prompt, reference image, dimension notes를
+   vision-capable LLM에 보내 `decomposition.json`을 만듭니다.
+2. `backend/freeform/codegen.py`가 이미지 없이 `decomposition.json`만 사용해
+   build123d Python을 생성합니다. 생성 prompt에는 repo의 `build123d==0.11.1`
+   및 허용 API cheat sheet가 포함됩니다.
+3. `backend/freeform/repair.py`가 기존 sandbox 실행, STEP/STL export, validation
+   report, render 생성 경로를 재사용합니다. 실패하면 최대 4회까지
+   `attempt_N.py`와 `attempt_N.log`를 남기며 최소 수정 repair를 요청합니다.
+
+LLM 설정은 기존 provider 환경변수를 재사용합니다.
+
+```bash
+export LLM_PROVIDER=openai
+export LLM_BASE_URL=https://api.openai.com/v1
+export LLM_API_KEY=...
+export LLM_MODEL=...
+export LLM_VISION_MODEL=... # 생략 시 LLM_MODEL 사용
+```
+
+제한사항:
+
+- 이미지 픽셀에서 자동 치수 추정/photogrammetry는 하지 않습니다. 치수는 사용자
+  텍스트 또는 명시적으로 기록된 assumption에서만 옵니다.
+- Stage B codegen은 이미지에 접근하지 않으므로 `decomposition.json` 검토가
+  가능한 중간 계약입니다.
+- Freeform run은 decomposition call, codegen call, repair call(실패 시)이
+  발생할 수 있어 템플릿 모드보다 LLM 비용이 큽니다. `--visual-check`는 추가로
+  약 1-3회의 vision call을 사용합니다.
+
 `/api/generate-with-references`는 multipart form data로 `prompt`,
 `reference_metadata_json`, `references`, `part_type_hint`, `spec_builder_mode`,
 `analyze_references`를 받습니다. 업로드된 reference는 run 폴더에 보존되고
@@ -201,7 +266,7 @@ CAD 의도를 추출하기 위한 입력이고, STEP/STL은 검증 가능한 CAD
 - Per-run folders under `cad_harness/runs/run_###`.
 - Local execution of generated `model.py` with a timeout.
 - STEP/STL export checks and validation report JSON.
-- Static PNG render previews for iso, top, front, and right views.
+- Static PNG render previews for iso, top, front, right, and side views.
 - Electronics enclosures export a multi-part base/lid/full model set for inspection.
 - Local rule-based mock CAD review reports, plus optional LLM review adapters.
 - Safe revision loop that creates a new run from a revised `design_spec.json`.
@@ -219,16 +284,18 @@ CAD 의도를 추출하기 위한 입력이고, STEP/STL은 검증 가능한 CAD
 
 ```bash
 cd codex-cad
-python3.12 -m venv .venv
+rm -rf .venv
+python3 -m venv .venv
 source .venv/bin/activate
-pip install -r backend/requirements.txt
+pip install -e .
 cd backend
 uvicorn main:app --reload --port 8000
 ```
 
 Open `http://localhost:8000/health` to verify the backend.
 
-build123d currently requires Python 3.10 through 3.13. Use Python 3.12 for the least surprising local setup.
+This repo pins `build123d==0.11.1`, which has wheels for the Python 3.14
+environment used by the current dev harness.
 
 ## Local frontend setup
 

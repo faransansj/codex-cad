@@ -20,6 +20,7 @@ if str(BACKEND) not in sys.path:
 
 from cad_runner import get_run_dir  # noqa: E402
 from chat_service import process_chat  # noqa: E402
+from freeform import create_freeform_generation_run  # noqa: E402
 
 
 DEFAULT_SMOOTHNESS_DEFLECTION_THRESHOLD = 0.1
@@ -37,6 +38,18 @@ def main() -> int:
         default=DEFAULT_SMOOTHNESS_DEFLECTION_THRESHOLD,
         help="Maximum allowed round-part tessellation deflection when numeric metadata is available.",
     )
+    parser.add_argument(
+        "--visual-check-case",
+        default="",
+        help="Run --visual-check for the matching freeform case id as a smoke test.",
+    )
+    parser.add_argument(
+        "--mode-filter",
+        choices=["all", "freeform", "image"],
+        default="all",
+        help="Limit cases by harness mode.",
+    )
+    parser.add_argument("--case-id", default="", help="Run only the matching case id.")
     args = parser.parse_args()
 
     manifest_path = (ROOT / args.manifest).resolve() if not Path(args.manifest).is_absolute() else Path(args.manifest)
@@ -48,9 +61,15 @@ def main() -> int:
     cases = manifest.get("cases")
     if not isinstance(cases, list):
         raise SystemExit("manifest must contain a cases array")
+    if args.mode_filter == "freeform":
+        cases = [case for case in cases if case.get("mode") == "freeform"]
+    elif args.mode_filter == "image":
+        cases = [case for case in cases if case.get("mode") != "freeform"]
+    if args.case_id:
+        cases = [case for case in cases if _case_id(case) == args.case_id]
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    config = {"smoothness_deflection_threshold": args.smoothness_threshold}
+    config = {"smoothness_deflection_threshold": args.smoothness_threshold, "visual_check_case": args.visual_check_case}
     results = [_run_case(case, image_dir, timestamp, config) for case in cases]
 
     payload = {
@@ -84,6 +103,8 @@ def _run_case(case: dict[str, Any], image_dir: Path, timestamp: str, config: dic
         "verdict": "FAIL",
     }
     try:
+        if case.get("mode") == "freeform":
+            return _run_freeform_case(case, start, config)
         image_path = image_dir / _required_str(case, "image")
         if not image_path.exists():
             raise FileNotFoundError(f"image not found: {image_path.relative_to(ROOT)}")
@@ -95,6 +116,39 @@ def _run_case(case: dict[str, Any], image_dir: Path, timestamp: str, config: dic
         result["status"] = "ok"
         result["metrics"] = _extract_metrics(get_run_dir(run_id))
         result["regressions"] = _score_case(case, result["metrics"], config)
+        result["verdict"] = "PASS" if not result["regressions"] else "FAIL"
+    except Exception as exc:
+        result["status"] = "error"
+        result["error"] = str(exc)
+        result["regressions"] = ["error"]
+    finally:
+        result["time_seconds"] = round(time.perf_counter() - start, 3)
+    return result
+
+
+def _run_freeform_case(case: dict[str, Any], start: float, config: dict[str, Any]) -> dict[str, Any]:
+    case_id = _case_id(case)
+    result: dict[str, Any] = {
+        "id": case_id,
+        "mode": "freeform",
+        "status": "pending",
+        "run_id": None,
+        "time_seconds": 0.0,
+        "metrics": {},
+        "regressions": [],
+        "verdict": "FAIL",
+    }
+    try:
+        response = create_freeform_generation_run(
+            _required_str(case, "prompt"),
+            dimension_notes=case.get("dimension_notes", ""),
+            visual_check=bool(case.get("visual_check", False) or config.get("visual_check_case") == case_id),
+        )
+        run_id = response["run_id"]
+        result["run_id"] = run_id
+        result["status"] = "ok"
+        result["metrics"] = _extract_freeform_metrics(get_run_dir(run_id))
+        result["regressions"] = _score_freeform_case(case, result["metrics"])
         result["verdict"] = "PASS" if not result["regressions"] else "FAIL"
     except Exception as exc:
         result["status"] = "error"
@@ -149,6 +203,21 @@ def _extract_metrics(run_dir: Path) -> dict[str, Any]:
     }
 
 
+def _extract_freeform_metrics(run_dir: Path) -> dict[str, Any]:
+    decomposition = _read_json(run_dir / "decomposition.json")
+    validation = _read_json(run_dir / "validation_report.json")
+    attempts = _read_json(run_dir / "freeform_attempts.json") if (run_dir / "freeform_attempts.json").exists() else {}
+    return {
+        "route": "freeform",
+        "generation_status": validation.get("status"),
+        "visual_check": validation.get("visual_check"),
+        "expected_bbox_mm": decomposition.get("overall_bbox_mm"),
+        "measured_bbox_mm": validation.get("geometry", {}).get("stl_bounding_box_mm"),
+        "feature_count": len(decomposition.get("features", [])),
+        "repair_attempts": _repair_attempts(attempts),
+    }
+
+
 def _template_model_exported(validation: dict[str, Any]) -> bool:
     files = validation.get("files", {})
     return (
@@ -179,6 +248,27 @@ def _score_case(case: dict[str, Any], metrics: dict[str, Any], config: dict[str,
 
     if _round_parts_are_faceted(metrics.get("smoothness", {}), case.get("must_be_round", []), config):
         regressions.append("faceted_round_part")
+    return regressions
+
+
+def _score_freeform_case(case: dict[str, Any], metrics: dict[str, Any]) -> list[str]:
+    regressions: list[str] = []
+    if metrics.get("generation_status") != "success":
+        regressions.append("generation_failed")
+    if metrics.get("feature_count") != case.get("expected_feature_count"):
+        regressions.append("feature_count")
+    expected_bbox = case.get("expected_bbox_mm")
+    measured_bbox = metrics.get("measured_bbox_mm")
+    if isinstance(expected_bbox, list) and isinstance(measured_bbox, list) and len(expected_bbox) == 3 and len(measured_bbox) == 3:
+        for expected, measured in zip(expected_bbox, measured_bbox, strict=False):
+            if expected and abs(float(measured) - float(expected)) > float(expected) * 0.10:
+                regressions.append("bbox")
+                break
+    else:
+        regressions.append("bbox_missing")
+    attempts = metrics.get("repair_attempts")
+    if attempts is not None and attempts > 4:
+        regressions.append("too_many_repairs")
     return regressions
 
 

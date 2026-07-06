@@ -23,12 +23,24 @@ class BaseLLMProvider(ABC):
         self.warnings: list[str] = []
 
     @abstractmethod
-    def complete(self, prompt: str, images: list[str] | None = None) -> str:
+    def complete(
+        self,
+        prompt: str,
+        images: list[str] | None = None,
+        system_prompt: str | None = None,
+        model: str | None = None,
+    ) -> str:
         raise NotImplementedError
 
 
 class NullProvider(BaseLLMProvider):
-    def complete(self, prompt: str, images: list[str] | None = None) -> str:
+    def complete(
+        self,
+        prompt: str,
+        images: list[str] | None = None,
+        system_prompt: str | None = None,
+        model: str | None = None,
+    ) -> str:
         raise ProviderNotConfigured(
             "No LLM provider is configured. Set LLM_LOCAL_COMMAND or LLM_BASE_URL, LLM_API_KEY, and LLM_MODEL."
         )
@@ -42,9 +54,16 @@ class OpenAICompatibleProvider(BaseLLMProvider):
         self.base_url = os.getenv("LLM_BASE_URL", "").rstrip("/")
         self.api_key = os.getenv("LLM_API_KEY", "")
         self.model = os.getenv("LLM_MODEL", "")
+        self.vision_model = os.getenv("LLM_VISION_MODEL", "") or self.model
         self.timeout = float(os.getenv("LLM_TIMEOUT_SECONDS", "120"))
 
-    def complete(self, prompt: str, images: list[str] | None = None) -> str:
+    def complete(
+        self,
+        prompt: str,
+        images: list[str] | None = None,
+        system_prompt: str | None = None,
+        model: str | None = None,
+    ) -> str:
         if not self.base_url or not self.api_key or not self.model:
             raise ProviderNotConfigured("LLM_BASE_URL, LLM_API_KEY, and LLM_MODEL must be set for LLM review.")
 
@@ -65,11 +84,12 @@ class OpenAICompatibleProvider(BaseLLMProvider):
                 )
 
         payload = {
-            "model": self.model,
+            "model": model or (self.vision_model if images else self.model),
             "messages": [
                 {
                     "role": "system",
-                    "content": "You are a CAD and manufacturing review assistant. Return only valid JSON.",
+                    "content": system_prompt
+                    or "You are a CAD and manufacturing review assistant. Return only valid JSON.",
                 },
                 {"role": "user", "content": user_content},
             ],
@@ -106,11 +126,19 @@ class LocalCommandProvider(BaseLLMProvider):
         self.command = os.getenv("LLM_LOCAL_COMMAND", "")
         self.timeout = float(os.getenv("LLM_TIMEOUT_SECONDS", "120"))
 
-    def complete(self, prompt: str, images: list[str] | None = None) -> str:
+    def complete(
+        self,
+        prompt: str,
+        images: list[str] | None = None,
+        system_prompt: str | None = None,
+        model: str | None = None,
+    ) -> str:
         if not self.command:
             raise ProviderNotConfigured("LLM_LOCAL_COMMAND must be set for local command LLM review.")
         if images:
             self.warnings.append("Local command adapter passes image paths in the prompt; no binary images are sent.")
+        if system_prompt:
+            prompt = f"{system_prompt}\n\n{prompt}"
         completed = subprocess.run(
             shlex.split(self.command),
             input=prompt,
@@ -135,7 +163,13 @@ class CodexCLIProvider(BaseLLMProvider):
         self.model = os.getenv("CODEX_CLI_MODEL", "")
         self.timeout = float(os.getenv("LLM_TIMEOUT_SECONDS", "180"))
 
-    def complete(self, prompt: str, images: list[str] | None = None) -> str:
+    def complete(
+        self,
+        prompt: str,
+        images: list[str] | None = None,
+        system_prompt: str | None = None,
+        model: str | None = None,
+    ) -> str:
         command = shlex.split(self.command)
         if not command:
             raise ProviderNotConfigured("CODEX_CLI_COMMAND must contain a Codex CLI executable.")
@@ -150,8 +184,9 @@ class CodexCLIProvider(BaseLLMProvider):
                 "never",
             ]
         )
-        if self.model:
-            command.extend(["--model", self.model])
+        selected_model = model or self.model
+        if selected_model:
+            command.extend(["--model", selected_model])
         for image in images or []:
             image_path = Path(image)
             if not image_path.is_file():
@@ -174,7 +209,7 @@ class CodexCLIProvider(BaseLLMProvider):
             try:
                 completed = subprocess.run(
                     command,
-                    input=prompt,
+                    input=f"{system_prompt}\n\n{prompt}" if system_prompt else prompt,
                     capture_output=True,
                     text=True,
                     timeout=self.timeout,

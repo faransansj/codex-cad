@@ -7,6 +7,7 @@ Technology = Literal["FDM", "SLA", "SLS"]
 ScrewSize = Literal["M2", "M2.5", "M3", "M4"]
 ReviewMode = Literal["rule_based", "llm"]
 SpecBuilderMode = Literal["rule_based", "llm", "llm_with_fallback"]
+GenerateMode = Literal["template", "freeform"]
 ReferenceType = Literal["image", "drawing", "pdf", "sketch", "unknown"]
 ReferenceView = Literal[
     "top",
@@ -84,11 +85,15 @@ class ManufacturingConfig(BaseModel):
 
 class GenerateRequest(BaseModel):
     prompt: str = Field(min_length=1)
+    mode: GenerateMode = "template"
     manufacturing_config: ManufacturingConfig | None = None
     part_type_hint: str | None = None
     auto_review: bool = False
     review_mode: ReviewMode = "rule_based"
     spec_builder_mode: SpecBuilderMode = "rule_based"
+    image_paths: list[str] = Field(default_factory=list)
+    dimension_notes: str = ""
+    visual_check: bool = False
 
 
 class GenerateResponse(BaseModel):

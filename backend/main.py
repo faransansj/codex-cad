@@ -55,6 +55,7 @@ from cad_runner import (
 from chat_service import ChatError, process_chat
 from dimension_confirmation import DimensionConfirmationError, DimensionConfirmationManager
 from decomposition import create_decomposition_run, rescale_decomposition_spec
+from freeform import create_freeform_generation_run
 from schemas import (
     AnalyzeReferencesRequest,
     ChatRequest,
@@ -137,15 +138,23 @@ def post_spec_preview(request: SpecPreviewRequest) -> dict:
 @app.post("/api/generate", response_model=GenerateResponse)
 def post_generate(request: GenerateRequest) -> GenerateResponse:
     try:
-        result = create_run(
-            request.prompt,
-            request.manufacturing_config,
-            request.part_type_hint,
-            request.auto_review,
-            request.review_mode,
-            spec_builder_mode=request.spec_builder_mode,
-        )
-    except (SpecBuilderError, RuntimeError) as exc:
+        if request.mode == "freeform":
+            result = create_freeform_generation_run(
+                request.prompt,
+                image_paths=request.image_paths,
+                dimension_notes=request.dimension_notes,
+                visual_check=request.visual_check,
+            )
+        else:
+            result = create_run(
+                request.prompt,
+                request.manufacturing_config,
+                request.part_type_hint,
+                request.auto_review,
+                request.review_mode,
+                spec_builder_mode=request.spec_builder_mode,
+            )
+    except (SpecBuilderError, RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     report = result["validation_report"]
     return GenerateResponse(

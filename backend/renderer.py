@@ -11,6 +11,7 @@ RENDER_FILENAMES = {
     "top": "top.png",
     "front": "front.png",
     "right": "right.png",
+    "side": "side.png",
     "exploded_iso": "exploded_iso.png",
 }
 
@@ -19,6 +20,7 @@ STANDARD_RENDER_FILENAMES = {
     "top": "top.png",
     "front": "front.png",
     "right": "right.png",
+    "side": "side.png",
 }
 
 
@@ -175,6 +177,8 @@ def _view_angles(view_name: str) -> tuple[float, float]:
     if view_name == "front":
         return 0, -90
     if view_name == "right":
+        return 0, 0
+    if view_name == "side":
         return 0, 0
     return 28, -45
 
